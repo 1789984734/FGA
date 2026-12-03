@@ -77,33 +77,56 @@ class GrandSupportSelectionTest {
         }
 
         val grandChecker = mockk<SupportSelectionGrandChecker>()
-        every { grandChecker.isGrandPresent(any()) } returns grandPresent
+        every { grandChecker.isGrand(any()) } returns grandPresent
 
         return api to grandChecker
     }
 
+    private fun createPreferredSelection(
+        api: IFgoAutomataApi,
+        prefs: ISupportPreferences,
+        grandChecker: SupportSelectionGrandChecker
+    ): PreferredSupportSelection {
+        val ces = listOf("custom.png")
+        every { prefs.preferredServants } returns emptyList()
+        every { prefs.preferredCEs } returns ces
+        every { prefs.friendNames } returns emptyList()
+        every { prefs.friendsOnly } returns false
+        every { api.useSameSnapIn(any<() -> SupportSelectionResult>()) } answers {
+            firstArg<() -> SupportSelectionResult>().invoke()
+        }
+
+        val boundsFinder = mockk<SupportBoundsFinder>()
+        every { boundsFinder.all() } returns listOf(cardBounds)
+        val servantSelection = mockk<ServantSelection>()
+        every { servantSelection.check(emptyList(), cardBounds) } returns true
+        val ceSelection = mockk<CESelection>()
+        every { ceSelection.check(ces, cardBounds) } returns true
+
+        return PreferredSupportSelection(
+            supportPrefs = prefs,
+            api = api,
+            boundsFinder = boundsFinder,
+            friendChecker = mockk(relaxed = true),
+            grandChecker = grandChecker,
+            servantSelection = servantSelection,
+            ceSelection = ceSelection,
+            friendSelection = mockk(relaxed = true)
+        )
+    }
+
     @Test
-    fun `unselected preferred servants filters out normal servants when grandServant is enabled`() {
+    fun `unselected preferred servants filters supports by grand servant when enabled`() {
         val prefs = mockk<ISupportPreferences>(relaxed = true)
         every { prefs.grandServant } returns true
 
         val (normalApi, normalGrandChecker) = createApi(grandPresent = false)
-        val normalServantSelection = ServantSelection(
-            api = normalApi,
-            supportPrefs = prefs,
-            starChecker = mockk(relaxed = true),
-            grandChecker = normalGrandChecker
-        )
-        assertFalse(normalServantSelection.check(emptyList(), cardBounds))
+        val normalSelection = createPreferredSelection(normalApi, prefs, normalGrandChecker)
+        assertTrue(normalSelection.select() is SupportSelectionResult.EarlyRefresh)
 
         val (grandApi, grandChecker) = createApi(grandPresent = true)
-        val grandServantSelection = ServantSelection(
-            api = grandApi,
-            supportPrefs = prefs,
-            starChecker = mockk(relaxed = true),
-            grandChecker = grandChecker
-        )
-        assertTrue(grandServantSelection.check(emptyList(), cardBounds))
+        val grandSelection = createPreferredSelection(grandApi, prefs, grandChecker)
+        assertTrue(grandSelection.select() is SupportSelectionResult.Done)
     }
 
     @Test
@@ -112,13 +135,8 @@ class GrandSupportSelectionTest {
         every { prefs.grandServant } returns false
 
         val (api, grandChecker) = createApi(grandPresent = false)
-        val servantSelection = ServantSelection(
-            api = api,
-            supportPrefs = prefs,
-            starChecker = mockk(relaxed = true),
-            grandChecker = grandChecker
-        )
-        assertTrue(servantSelection.check(emptyList(), cardBounds))
+        val selection = createPreferredSelection(api, prefs, grandChecker)
+        assertTrue(selection.select() is SupportSelectionResult.Done)
     }
 
     @Test
