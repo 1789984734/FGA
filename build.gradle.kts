@@ -11,9 +11,17 @@ plugins {
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt.android) apply false
+    alias(libs.plugins.spotless)
 }
 
-tasks.register<Delete>("clean") {
+spotless {
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktlint(libs.versions.ktlint.version.get())
+    }
+}
+
+tasks.named<Delete>("clean") {
     description = "Cleans the build directory of the root project."
     delete(rootProject.layout.buildDirectory)
 }

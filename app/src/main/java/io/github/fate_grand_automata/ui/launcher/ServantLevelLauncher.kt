@@ -28,11 +28,10 @@ import io.github.fate_grand_automata.prefs.core.ServantEnhancementPrefsCore
 import io.github.fate_grand_automata.ui.FGATheme
 import io.github.fate_grand_automata.ui.prefs.remember
 
-
 @Composable
 fun servantLevelLauncher(
     servantEnhancementPrefsCore: ServantEnhancementPrefsCore,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ): ScriptLauncherResponseBuilder {
     var shouldPerformAscension by servantEnhancementPrefsCore.shouldPerformAscension.remember()
     var shouldPerformGrail by servantEnhancementPrefsCore.shouldPerformGrail.remember()
@@ -42,12 +41,12 @@ fun servantLevelLauncher(
         shouldPerformGrail = shouldPerformGrail,
         onPerformAscensionChange = { shouldPerformAscension = it },
         onPerformGrailChange = { shouldPerformGrail = it },
-        modifier = modifier
+        modifier = modifier,
     )
 
     return ScriptLauncherResponseBuilder(
         canBuild = { true },
-        build = { ScriptLauncherResponse.ServantEnhancement }
+        build = { ScriptLauncherResponse.ServantEnhancement },
     )
 }
 
@@ -57,24 +56,24 @@ private fun ServantLevelLauncherContent(
     shouldPerformGrail: Boolean,
     onPerformAscensionChange: (Boolean) -> Unit,
     onPerformGrailChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier
             .padding(horizontal = 16.dp)
-            .padding(top = 5.dp)
+            .padding(top = 5.dp),
     ) {
         stickyHeader {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        color = MaterialTheme.colorScheme.background
-                    )
+                        color = MaterialTheme.colorScheme.background,
+                    ),
             ) {
                 Text(
                     text = stringResource(id = R.string.servant_enhancement),
-                    style = MaterialTheme.typography.headlineSmall
+                    style = MaterialTheme.typography.headlineSmall,
                 )
                 HorizontalDivider()
             }
@@ -83,42 +82,41 @@ private fun ServantLevelLauncherContent(
             Text(
                 text = stringResource(R.string.note),
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
         }
         item {
             Text(
                 text = stringResource(id = R.string.servert_enhancement_warning_notice),
                 style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Justify
+                textAlign = TextAlign.Justify,
             )
         }
         item {
             HorizontalDivider()
         }
-
         item {
             RowTextCheckBox(
                 text = stringResource(R.string.servant_enhancement_perform_ascension_question),
                 status = shouldPerformAscension,
-                onStatusChange = onPerformAscensionChange
+                onStatusChange = onPerformAscensionChange,
             )
             Text(
                 text = stringResource(R.string.servant_enhancement_perform_ascension_warning),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.secondary
+                color = MaterialTheme.colorScheme.secondary,
             )
         }
         item {
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 5.dp)
+                modifier = Modifier.padding(vertical = 5.dp),
             )
         }
         item {
             RowTextCheckBox(
                 text = stringResource(R.string.servant_enhancement_perform_grail),
                 status = shouldPerformGrail,
-                onStatusChange = onPerformGrailChange
+                onStatusChange = onPerformGrailChange,
             )
         }
     }
@@ -138,21 +136,21 @@ private fun RowTextCheckBox(
             .toggleable(
                 value = status,
                 role = Role.Checkbox,
-                onValueChange = onStatusChange
+                onValueChange = onStatusChange,
             )
-            .heightIn(min = 48.dp)
+            .heightIn(min = 48.dp),
     ) {
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.secondary,
             textAlign = TextAlign.Justify,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
 
         Checkbox(
             checked = status,
-            onCheckedChange = null
+            onCheckedChange = null,
         )
     }
 }
@@ -168,7 +166,7 @@ private fun ServantLevelLauncherPreview() {
             shouldPerformAscension = true,
             shouldPerformGrail = false,
             onPerformAscensionChange = {},
-            onPerformGrailChange = {}
+            onPerformGrailChange = {},
         )
     }
 }

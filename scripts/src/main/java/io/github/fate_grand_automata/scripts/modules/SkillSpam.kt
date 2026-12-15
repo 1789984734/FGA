@@ -20,7 +20,7 @@ class SkillSpam @Inject constructor(
     private val servantTracker: ServantTracker,
     private val state: BattleState,
     private val spamConfig: SpamConfigPerTeamSlot,
-    private val caster: Caster
+    private val caster: Caster,
 ) : IFgoAutomataApi by api {
     companion object {
         val skillSpamDelay = 0.25.seconds
@@ -30,7 +30,7 @@ class SkillSpam @Inject constructor(
         val servantSlot: FieldSlot,
         val skill: Skill.Servant,
         val skillImage: Pattern,
-        val config: SkillSpamConfig
+        val config: SkillSpamConfig,
     )
 
     fun spamSkills() {
@@ -42,8 +42,9 @@ class SkillSpam @Inject constructor(
                     ?: return@flatMap emptyList()
 
                 spamConfig[teamSlot].skills.mapIndexedNotNull { skillIndex, skillSpamConfig ->
-                    if (!caster.canSpam(skillSpamConfig.spam) || (state.stage + 1) !in skillSpamConfig.waves)
+                    if (!caster.canSpam(skillSpamConfig.spam) || (state.stage + 1) !in skillSpamConfig.waves) {
                         return@mapIndexedNotNull null
+                    }
 
                     val skill = skills[skillIndex]
                     val skillImage = servantTracker
@@ -57,7 +58,9 @@ class SkillSpam @Inject constructor(
 
                     if (skillImage in locations.battle.imageRegion(skill)) {
                         SkillToSpam(servantSlot, skill, skillImage, skillSpamConfig)
-                    } else null
+                    } else {
+                        null
+                    }
                 }
             }
         }
@@ -68,8 +71,9 @@ class SkillSpam @Inject constructor(
                 // Casting a skill changed the screen, verify against a fresh screenshot
                 skillSpamDelay.wait()
 
-                if (skillImage !in locations.battle.imageRegion(skill))
+                if (skillImage !in locations.battle.imageRegion(skill)) {
                     return@forEach
+                }
             }
 
             caster.castServantSkill(skill, config.determineTarget(servantSlot))
@@ -77,19 +81,23 @@ class SkillSpam @Inject constructor(
         }
     }
 
-    private fun SkillSpamConfig.determineTarget(fieldSlot: FieldSlot) =
-        when (target) {
-            SkillSpamTarget.None -> null
-            SkillSpamTarget.Self -> when (fieldSlot) {
-                FieldSlot.A -> ServantTarget.A
-                FieldSlot.B -> ServantTarget.B
-                FieldSlot.C -> ServantTarget.C
-            }
+    private fun SkillSpamConfig.determineTarget(fieldSlot: FieldSlot) = when (target) {
+        SkillSpamTarget.None -> null
 
-            SkillSpamTarget.Slot1 -> ServantTarget.A
-            SkillSpamTarget.Slot2 -> ServantTarget.B
-            SkillSpamTarget.Slot3 -> ServantTarget.C
-            SkillSpamTarget.Left -> ServantTarget.Left
-            SkillSpamTarget.Right -> ServantTarget.Right
+        SkillSpamTarget.Self -> when (fieldSlot) {
+            FieldSlot.A -> ServantTarget.A
+            FieldSlot.B -> ServantTarget.B
+            FieldSlot.C -> ServantTarget.C
         }
+
+        SkillSpamTarget.Slot1 -> ServantTarget.A
+
+        SkillSpamTarget.Slot2 -> ServantTarget.B
+
+        SkillSpamTarget.Slot3 -> ServantTarget.C
+
+        SkillSpamTarget.Left -> ServantTarget.Left
+
+        SkillSpamTarget.Right -> ServantTarget.Right
+    }
 }

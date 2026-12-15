@@ -5,6 +5,18 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.spotless)
+}
+
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint(libs.versions.ktlint.version.get())
+    }
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktlint(libs.versions.ktlint.version.get())
+    }
 }
 
 android {
@@ -22,6 +34,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     androidResources {
@@ -112,6 +125,8 @@ dependencies {
     implementation(project(":scripts"))
     implementation(project(":prefs"))
 
+    implementation(libs.kotlin.stdlib)
+
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
 
@@ -124,7 +139,6 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.savedstate)
     implementation(libs.lifecycle.viewmodel.compose)
-
 
     implementation(libs.kotlinx.serialization.json)
 
@@ -152,12 +166,16 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
+    implementation(libs.accompanist.permissions)
 
     implementation(libs.google.android.play.update.ktx)
     implementation(libs.coil)
     implementation(libs.coil.gif)
 
     implementation(libs.reorderable)
+
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 
     testImplementation(platform(libs.junit.bom)) {
         because("kotlin-test comes with conflicting junit versions")

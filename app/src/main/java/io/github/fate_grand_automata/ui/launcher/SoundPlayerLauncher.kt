@@ -12,32 +12,30 @@ import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
 
 @Composable
-fun soundPlayerLauncher(
-    modifier: Modifier = Modifier
-): ScriptLauncherResponseBuilder {
+fun soundPlayerLauncher(modifier: Modifier = Modifier): ScriptLauncherResponseBuilder {
     Column(
         modifier = modifier
             .padding(horizontal = 16.dp)
-            .padding(top = 5.dp)
+            .padding(top = 5.dp),
     ) {
         Text(
             stringResource(R.string.sound_player_title),
-            style = MaterialTheme.typography.titleLarge
+            style = MaterialTheme.typography.titleLarge,
         )
 
         HorizontalDivider(
             modifier = Modifier
-                .padding(vertical = 8.dp)
+                .padding(vertical = 8.dp),
         )
 
         Text(
             stringResource(R.string.sound_player_description),
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 
     return ScriptLauncherResponseBuilder(
         canBuild = { true },
-        build = { ScriptLauncherResponse.SoundPlayer }
+        build = { ScriptLauncherResponse.SoundPlayer },
     )
 }

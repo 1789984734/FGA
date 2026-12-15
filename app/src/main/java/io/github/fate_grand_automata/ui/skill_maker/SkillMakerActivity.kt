@@ -19,11 +19,11 @@ import io.github.fate_grand_automata.ui.OnPause
 import io.github.fate_grand_automata.ui.PreventRtl
 import io.github.fate_grand_automata.ui.dialog.FgaDialog
 import io.github.fate_grand_automata.ui.main.Route
-import io.github.fate_grand_automata.ui.skill_maker.special.SkillMakerChoice3
+import io.github.fate_grand_automata.ui.skill_maker.special.SkillMakerChangeNpType2
+import io.github.fate_grand_automata.ui.skill_maker.special.SkillMakerChangeNpType3
 import io.github.fate_grand_automata.ui.skill_maker.special.SkillMakerChoice2
 import io.github.fate_grand_automata.ui.skill_maker.special.SkillMakerChoice2Target
-import io.github.fate_grand_automata.ui.skill_maker.special.SkillMakerChangeNpType3
-import io.github.fate_grand_automata.ui.skill_maker.special.SkillMakerChangeNpType2
+import io.github.fate_grand_automata.ui.skill_maker.special.SkillMakerChoice3
 import timber.log.Timber
 
 @AndroidEntryPoint
@@ -33,7 +33,7 @@ class SkillMakerActivity : AppCompatActivity() {
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        val configId = intent.getStringExtra(Route.BattleConfig.idArg)
+        val configId = intent.getStringExtra(Route.BattleConfig.ID_ARG)
 
         if (configId == null) {
             // The extra can be gone after a process death / activity recreation
@@ -47,9 +47,9 @@ class SkillMakerActivity : AppCompatActivity() {
                 PreventRtl {
                     SkillMakerUI(
                         vm = hiltViewModel<SkillMakerViewModel, SkillMakerViewModel.Factory>(
-                            creationCallback = { it.create(configId) }
+                            creationCallback = { it.create(configId) },
                         ),
-                        exit = { finish() }
+                        exit = { finish() },
                     )
                 }
             }
@@ -58,10 +58,7 @@ class SkillMakerActivity : AppCompatActivity() {
 }
 
 @Composable
-fun SkillMakerUI(
-    vm: SkillMakerViewModel,
-    exit: () -> Unit
-) {
+fun SkillMakerUI(vm: SkillMakerViewModel, exit: () -> Unit) {
     OnPause {
         vm.saveState()
     }
@@ -72,7 +69,7 @@ fun SkillMakerUI(
         message(stringResource(R.string.skill_maker_confirm_exit_message))
 
         buttons(
-            onSubmit = exit
+            onSubmit = exit,
         )
     }
 
@@ -82,14 +79,16 @@ fun SkillMakerUI(
         message(stringResource(R.string.skill_maker_confirm_clear_message))
 
         buttons(
-            onSubmit = { vm.clearAll() }
+            onSubmit = { vm.clearAll() },
         )
     }
 
     BackHandler {
         if (vm.navigation.value is SkillMakerNav.Main) {
             exitConfirmDialog.show()
-        } else vm.navigation.value = SkillMakerNav.Main
+        } else {
+            vm.navigation.value = SkillMakerNav.Main
+        }
     }
 
     val (current, navigate) = vm.navigation
@@ -99,7 +98,7 @@ fun SkillMakerUI(
 
     Crossfade(
         current,
-        animationSpec = tween(durationMillis = 120)
+        animationSpec = tween(durationMillis = 120),
     ) { nav ->
         when (nav) {
             SkillMakerNav.Atk -> {
@@ -107,14 +106,14 @@ fun SkillMakerUI(
                     wave = wave,
                     turn = turn,
                     onNextWave = { vm.nextWave(it) },
-                    onNextTurn = { vm.nextTurn(it) }
+                    onNextTurn = { vm.nextTurn(it) },
                 )
             }
 
             is SkillMakerNav.ChangeNpType2 -> {
                 SkillMakerChangeNpType2(
                     onTargetLeft = { vm.targetSkill(ServantTarget.Left) },
-                    onTargetRight = { vm.targetSkill(ServantTarget.Right) }
+                    onTargetRight = { vm.targetSkill(ServantTarget.Right) },
                 )
             }
 
@@ -130,7 +129,7 @@ fun SkillMakerUI(
                     onDone = {
                         vm.battleConfig.skillCommand = vm.finish()
                         exit()
-                    }
+                    },
                 )
             }
 
@@ -138,19 +137,19 @@ fun SkillMakerUI(
                 SkillMakerMasterSkills(
                     onMasterSkill = { vm.initSkill(it) },
                     onMasterSkillNoTarget = { vm.noTargetSkill(it) },
-                    onOrderChange = { navigate(SkillMakerNav.OrderChange) }
+                    onOrderChange = { navigate(SkillMakerNav.OrderChange) },
                 )
             }
 
             SkillMakerNav.CommandSpellUnavailable -> {
                 SkillMakerCommandSpellUnavailable(
-                    onBack = { navigate(SkillMakerNav.Main) }
+                    onBack = { navigate(SkillMakerNav.Main) },
                 )
             }
 
             SkillMakerNav.CommandSpellTarget -> {
                 SkillMakerCommandSpellTarget(
-                    onServantTarget = { vm.targetSkill(it) }
+                    onServantTarget = { vm.targetSkill(it) },
                 )
             }
 
@@ -159,7 +158,7 @@ fun SkillMakerUI(
                     onCommit = { starting, sub ->
                         vm.commitOrderChange(starting, sub)
                     },
-                    onCancel = { vm.back() }
+                    onCancel = { vm.back() },
                 )
             }
 
@@ -181,13 +180,13 @@ fun SkillMakerUI(
                     },
                     onChoice3 = { slot ->
                         navigate(SkillMakerNav.Choice3(nav.skill, slot))
-                    }
+                    },
                 )
             }
 
             is SkillMakerNav.ChangeNpType3 -> {
                 SkillMakerChangeNpType3(
-                    onSkillTarget = { vm.targetSkill(it) }
+                    onSkillTarget = { vm.targetSkill(it) },
                 )
             }
 
@@ -196,7 +195,7 @@ fun SkillMakerUI(
                     slot = nav.slot,
                     onOption1 = { vm.targetSkill(ServantTarget.SpecialTarget.Choice2OptionA) },
                     onOption2 = { vm.targetSkill(ServantTarget.SpecialTarget.Choice2OptionB) },
-                    onTarget = { firstTarget -> navigate(SkillMakerNav.Choice2Target(nav.skill, firstTarget)) }
+                    onTarget = { firstTarget -> navigate(SkillMakerNav.Choice2Target(nav.skill, firstTarget)) },
                 )
             }
 

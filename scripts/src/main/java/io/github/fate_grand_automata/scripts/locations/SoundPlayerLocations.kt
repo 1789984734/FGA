@@ -6,9 +6,8 @@ import io.github.lib_automata.dagger.ScriptScope
 import javax.inject.Inject
 
 @ScriptScope
-class SoundPlayerLocations @Inject constructor(
-    scriptAreaTransforms: IScriptAreaTransforms
-) : IScriptAreaTransforms by scriptAreaTransforms {
+class SoundPlayerLocations @Inject constructor(scriptAreaTransforms: IScriptAreaTransforms) :
+    IScriptAreaTransforms by scriptAreaTransforms {
 
     /**
      * 右上角“音乐鉴赏”标题区域，用于通过 OCR 或模板检测是否处于音乐鉴赏页面

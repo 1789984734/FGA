@@ -1,9 +1,7 @@
 package io.github.fate_grand_automata.util
 
 import android.app.Application
-import android.util.Log
 import dagger.hilt.android.HiltAndroidApp
-import io.github.fate_grand_automata.BuildConfig
 import org.opencv.android.OpenCVLoader
 import timber.log.Timber
 
@@ -22,8 +20,6 @@ class AutomataApplication : Application() {
     }
 
     private class FgaTree : Timber.DebugTree() {
-        override fun isLoggable(tag: String?, priority: Int): Boolean {
-            return true
-        }
+        override fun isLoggable(tag: String?, priority: Int): Boolean = true
     }
 }

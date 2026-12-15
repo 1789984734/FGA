@@ -17,11 +17,9 @@ import kotlin.time.Duration.Companion.seconds
  * 音乐鉴赏批量自动开放脚本
  */
 @ScriptScope
-class AutoSoundPlayer @Inject constructor(
-    exitManager: ExitManager,
-    api: IFgoAutomataApi,
-    private val swipe: Swiper
-) : EntryPoint(exitManager), IFgoAutomataApi by api {
+class AutoSoundPlayer @Inject constructor(exitManager: ExitManager, api: IFgoAutomataApi, private val swipe: Swiper) :
+    EntryPoint(exitManager),
+    IFgoAutomataApi by api {
 
     sealed class ExitReason {
         data class Finished(val unlockedCount: Int) : ExitReason()
@@ -102,7 +100,7 @@ class AutoSoundPlayer @Inject constructor(
                 // 向上滑动列表以展示下方更多曲目
                 swipe(
                     locations.soundPlayer.swipeStart,
-                    locations.soundPlayer.swipeEnd
+                    locations.soundPlayer.swipeEnd,
                 )
                 1.5.seconds.wait()
                 handledYPositionsInCurrentScreen.clear()
@@ -115,8 +113,8 @@ class AutoSoundPlayer @Inject constructor(
      */
     private fun isExecuteAvailable(): Boolean {
         val hasExecuteImage = images[Images.SoundExecute] in locations.soundPlayer.executeRegion ||
-                locations.soundPlayer.executeRegion.exists(images[Images.SoundExecute], similarity = 0.65) ||
-                images[Images.Execute] in locations.soundPlayer.executeRegion
+            locations.soundPlayer.executeRegion.exists(images[Images.SoundExecute], similarity = 0.65) ||
+            images[Images.Execute] in locations.soundPlayer.executeRegion
 
         if (hasExecuteImage) {
             return true
@@ -140,7 +138,7 @@ class AutoSoundPlayer @Inject constructor(
 
         while (waited < timeout) {
             val hasCloseButton = images[Images.Close] in locations.soundPlayer.unlockedCloseRegion ||
-                    locations.soundPlayer.unlockedCloseRegion.exists(images[Images.Close], similarity = 0.65)
+                locations.soundPlayer.unlockedCloseRegion.exists(images[Images.Close], similarity = 0.65)
 
             if (hasCloseButton) {
                 return true
@@ -171,7 +169,7 @@ class AutoSoundPlayer @Inject constructor(
 
         while (waited < timeout) {
             val hasClose = images[Images.Close] in locations.soundPlayer.unlockedCloseRegion ||
-                    locations.soundPlayer.unlockedCloseRegion.exists(images[Images.Close], similarity = 0.6)
+                locations.soundPlayer.unlockedCloseRegion.exists(images[Images.Close], similarity = 0.6)
             if (!hasClose) {
                 break
             }

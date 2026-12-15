@@ -9,9 +9,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class DisplayHelper @Inject constructor(
-    @param:ApplicationContext context: Context
-) {
+class DisplayHelper @Inject constructor(@param:ApplicationContext context: Context) {
     private val displayManager = context.getSystemService(DisplayManager::class.java)
 
     // ApplicationContext has no associated display, so Context.display throws on API 30+.
@@ -21,7 +19,7 @@ class DisplayHelper @Inject constructor(
 
     val metrics: DisplayMetrics
         get() =
-        DisplayMetrics().also { display.getRealMetrics(it) }
+            DisplayMetrics().also { display.getRealMetrics(it) }
 
     val rotation get() = display.rotation
 }

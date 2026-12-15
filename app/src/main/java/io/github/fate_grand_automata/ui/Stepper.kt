@@ -45,7 +45,7 @@ private fun DeltaButton(
     valueRange: IntRange,
     delta: Int,
     text: String,
-    enabled: Boolean
+    enabled: Boolean,
 ) {
     val canDelta = (currentValue + delta) in valueRange
     val isEnabled = enabled && canDelta
@@ -53,7 +53,7 @@ private fun DeltaButton(
     Surface(
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        shape = CircleShape
+        shape = CircleShape,
     ) {
         StatusWrapper(enabled = isEnabled) {
             Text(
@@ -64,9 +64,9 @@ private fun DeltaButton(
                             onCurrentValueChange((currentValue + delta).coerceIn(valueRange))
                         },
                         onEnd = onCommit,
-                        enabled = isEnabled
+                        enabled = isEnabled,
                     )
-                    .padding(20.dp, 10.dp)
+                    .padding(20.dp, 10.dp),
             )
         }
     }
@@ -92,7 +92,7 @@ fun Stepper(
     valueRange: IntRange,
     enabled: Boolean = true,
     delta: Int = 1,
-    valueRepresentation: (Int) -> String = { it.toString() }
+    valueRepresentation: (Int) -> String = { it.toString() },
 ) {
     var currentValue by remember(value) { mutableStateOf(value) }
     var isEditing by remember { mutableStateOf(false) }
@@ -101,7 +101,7 @@ fun Stepper(
     val leaveEditor = { isEditing = false }
 
     Row(
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         DeltaButton(
             currentValue = currentValue,
@@ -113,14 +113,14 @@ fun Stepper(
             valueRange = valueRange,
             delta = -delta,
             text = "-",
-            enabled = enabled
+            enabled = enabled,
         )
 
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .widthIn(min = 36.dp)
-                .padding(horizontal = 5.dp)
+                .padding(horizontal = 5.dp),
         ) {
             // Invisible, only there to make the Box as wide as the widest value
             for (end in listOf(valueRange.first, valueRange.last)) {
@@ -128,7 +128,7 @@ fun Stepper(
                     valueRepresentation(end),
                     modifier = Modifier
                         .alpha(0f)
-                        .clearAndSetSemantics { }
+                        .clearAndSetSemantics { },
                 )
             }
 
@@ -141,7 +141,7 @@ fun Stepper(
                         onCommit()
                         isEditing = false
                     },
-                    onCancel = { isEditing = false }
+                    onCancel = { isEditing = false },
                 )
             } else {
                 StatusWrapper(enabled = enabled) {
@@ -151,7 +151,7 @@ fun Stepper(
                         textDecoration = if (enabled) TextDecoration.Underline else null,
                         modifier = Modifier
                             .widthIn(min = 36.dp)
-                            .clickable(enabled = enabled) { isEditing = true }
+                            .clickable(enabled = enabled) { isEditing = true },
                     )
                 }
             }
@@ -167,24 +167,19 @@ fun Stepper(
             valueRange = valueRange,
             delta = delta,
             text = "+",
-            enabled = enabled
+            enabled = enabled,
         )
     }
 }
 
 @Composable
-private fun StepperValueEditor(
-    initial: Int,
-    valueRange: IntRange,
-    onSubmit: (Int) -> Unit,
-    onCancel: () -> Unit
-) {
+private fun StepperValueEditor(initial: Int, valueRange: IntRange, onSubmit: (Int) -> Unit, onCancel: () -> Unit) {
     var fieldValue by remember {
         mutableStateOf(
             TextFieldValue(
                 text = initial.toString(),
-                selection = TextRange(initial.toString().length)
-            )
+                selection = TextRange(initial.toString().length),
+            ),
         )
     }
     val focusRequester = remember { FocusRequester() }
@@ -207,19 +202,19 @@ private fun StepperValueEditor(
             fieldValue = next.copy(
                 text = filtered,
                 selection = TextRange(
-                    (next.selection.end.coerceIn(0, filtered.length))
-                )
+                    next.selection.end.coerceIn(0, filtered.length),
+                ),
             )
         },
         singleLine = true,
         textStyle = LocalTextStyle.current.copy(
             color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Number,
-            imeAction = ImeAction.Done
+            imeAction = ImeAction.Done,
         ),
         keyboardActions = KeyboardActions(onDone = { submit() }),
         modifier = Modifier
@@ -232,7 +227,7 @@ private fun StepperValueEditor(
                     // tap outside the field: keep a valid typed value, otherwise restore
                     submit()
                 }
-            }
+            },
     )
 
     LaunchedEffect(Unit) {

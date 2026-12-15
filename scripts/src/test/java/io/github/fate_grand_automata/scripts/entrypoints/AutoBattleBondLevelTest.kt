@@ -13,12 +13,12 @@ class AutoBattleBondLevelTest {
             if (reachedLevel in 11..15) {
                 assertTrue(
                     isBondLevelUpTo11Through15(previousLevel.toString()),
-                    "previousLevel=$previousLevel, reachedLevel=$reachedLevel"
+                    "previousLevel=$previousLevel, reachedLevel=$reachedLevel",
                 )
             } else {
                 assertFalse(
                     isBondLevelUpTo11Through15(previousLevel.toString()),
-                    "previousLevel=$previousLevel, reachedLevel=$reachedLevel"
+                    "previousLevel=$previousLevel, reachedLevel=$reachedLevel",
                 )
             }
         }

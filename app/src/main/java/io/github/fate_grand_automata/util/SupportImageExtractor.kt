@@ -12,10 +12,7 @@ import java.security.DigestInputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 
-class SupportImageExtractor(
-    val context: Context,
-    val storageProvider: StorageProvider
-) {
+class SupportImageExtractor(val context: Context, val storageProvider: StorageProvider) {
     private val SupportImageKind.assetFolder
         get() = "Support/" + when (this) {
             SupportImageKind.Servant -> "servant"
@@ -34,13 +31,13 @@ class SupportImageExtractor(
         }
 
         for (assetFileName in assetFileNames) {
-            val assetPath = "${assetFolder}/$assetFileName"
+            val assetPath = "$assetFolder/$assetFileName"
             val subFiles = assets.list(assetPath) ?: emptyArray()
 
             // This is a folder
             if (subFiles.isNotEmpty()) {
                 for (subFileName in subFiles) {
-                    val subAssetPath = "${assetPath}/$subFileName"
+                    val subAssetPath = "$assetPath/$subFileName"
                     val subOutName = "$assetFileName/$subFileName"
 
                     copyAssetToFile(
@@ -48,7 +45,7 @@ class SupportImageExtractor(
                         subAssetPath,
                         writer,
                         kind,
-                        subOutName
+                        subOutName,
                     )
                 }
             } else {
@@ -57,7 +54,7 @@ class SupportImageExtractor(
                     assetPath,
                     writer,
                     kind,
-                    assetFileName
+                    assetFileName,
                 )
             }
         }
@@ -68,7 +65,7 @@ class SupportImageExtractor(
         AssetPath: String,
         writer: SupportImageWriter,
         kind: SupportImageKind,
-        fileName: String
+        fileName: String,
     ) {
         val originalDigest = MessageDigest.getInstance("SHA-256")
         val copiedFileDigest = MessageDigest.getInstance("SHA-256")
@@ -84,7 +81,6 @@ class SupportImageExtractor(
                     assetStream.copyTo(outStream)
                 }
             }
-
             if (MessageDigest.isEqual(originalDigest.digest(), copiedFileDigest.digest())) {
                 return
             }

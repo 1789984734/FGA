@@ -13,14 +13,19 @@ import timber.log.Timber
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-import kotlin.math.*
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Class to perform gestures using Android's [AccessibilityService].
  */
 class AccessibilityGestures @Inject constructor(
     private val gesturePrefs: IGesturesPreferences,
-    private val wait: Waiter
+    private val wait: Waiter,
 ) : GestureService {
     fun Path.moveTo(location: Location) = apply {
         moveTo(location.x.toFloat(), location.y.toFloat())
@@ -42,7 +47,7 @@ class AccessibilityGestures @Inject constructor(
         val swipeStroke = GestureDescription.StrokeDescription(
             swipePath,
             0,
-            gesturePrefs.swipeDuration.inWholeMilliseconds
+            gesturePrefs.swipeDuration.inWholeMilliseconds,
         )
         performGesture(swipeStroke)
 
@@ -76,7 +81,7 @@ class AccessibilityGestures @Inject constructor(
             mouseDownPath,
             0,
             200L,
-            true
+            true,
         ).also {
             performGesture(it)
         }
@@ -96,7 +101,7 @@ class AccessibilityGestures @Inject constructor(
                 swipePath,
                 swipeDelay,
                 swipeDuration,
-                true
+                true,
             ).also {
                 performGesture(it)
             }
@@ -111,7 +116,7 @@ class AccessibilityGestures @Inject constructor(
             mouseUpPath,
             1,
             400L,
-            false
+            false,
         ).also {
             performGesture(it)
         }
@@ -122,7 +127,9 @@ class AccessibilityGestures @Inject constructor(
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             swipe8(start, end)
-        } else swipe7(start, end)
+        } else {
+            swipe7(start, end)
+        }
     }
 
     override fun click(location: Location, times: Int) {
@@ -147,7 +154,7 @@ class AccessibilityGestures @Inject constructor(
                 MAX_STROKES_PER_GESTURE,
                 ((MAX_GESTURE_DURATION_MS - clickDelay - clickDuration) / clickStep + 1)
                     .toInt()
-                    .coerceAtLeast(1)
+                    .coerceAtLeast(1),
             )
 
             val gestureDesc = GestureDescription.Builder().apply {
@@ -156,8 +163,8 @@ class AccessibilityGestures @Inject constructor(
                         GestureDescription.StrokeDescription(
                             swipePath,
                             clickDelay + i * clickStep,
-                            clickDuration
-                        )
+                            clickDuration,
+                        ),
                     )
                 }
             }.build()
@@ -218,12 +225,11 @@ class AccessibilityGestures @Inject constructor(
         return result
     }
 
-    private fun performGesture(stroke: GestureDescription.StrokeDescription) =
-        performGesture(
-            GestureDescription.Builder()
-                .addStroke(stroke)
-                .build()
-        )
+    private fun performGesture(stroke: GestureDescription.StrokeDescription) = performGesture(
+        GestureDescription.Builder()
+            .addStroke(stroke)
+            .build(),
+    )
 
     override fun close() {}
 

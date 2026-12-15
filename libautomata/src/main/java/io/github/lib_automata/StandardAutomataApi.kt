@@ -11,45 +11,33 @@ class StandardAutomataApi @Inject constructor(
     private val transform: Transformer,
     private val colorManager: ColorManager,
     private val wait: Waiter,
-    private val ocrService: OcrService
+    private val ocrService: OcrService,
 ) : AutomataApi {
 
-    override fun Region.getPattern(tag: String): Pattern =
-        screenshotManager.getScreenshot()
-            .crop(transform.toImage(this))
-            .also { highlight(this, HighlightColor.Info) }
-            // It is important that the image gets cloned here.
-            .use { cropped -> cropped.copy() }
-            .apply {
-                this.tag = tag
-            }
+    override fun Region.getPattern(tag: String): Pattern = screenshotManager.getScreenshot()
+        .crop(transform.toImage(this))
+        .also { highlight(this, HighlightColor.Info) }
+        // It is important that the image gets cloned here.
+        .use { cropped -> cropped.copy() }
+        .apply {
+            this.tag = tag
+        }
 
-    override fun <T> useSameSnapIn(block: () -> T) =
-        screenshotManager.useSameSnapIn(block)
+    override fun <T> useSameSnapIn(block: () -> T) = screenshotManager.useSameSnapIn(block)
 
-    override fun <T> useColor(block: () -> T): T =
-        colorManager.useColor(block)
+    override fun <T> useColor(block: () -> T): T = colorManager.useColor(block)
 
     override fun Duration.wait(applyMultiplier: Boolean) = wait(this, applyMultiplier)
 
     override fun Location.click(times: Int) = click(this, times)
 
-    override fun Region.exists(
-        image: Pattern,
-        timeout: Duration,
-        similarity: Double?
-    ) = imageMatcher.exists(this, image, timeout, similarity)
+    override fun Region.exists(image: Pattern, timeout: Duration, similarity: Double?) =
+        imageMatcher.exists(this, image, timeout, similarity)
 
-    override fun Region.waitVanish(
-        image: Pattern,
-        timeout: Duration,
-        similarity: Double?
-    ) = imageMatcher.waitVanish(this, image, timeout, similarity)
+    override fun Region.waitVanish(image: Pattern, timeout: Duration, similarity: Double?) =
+        imageMatcher.waitVanish(this, image, timeout, similarity)
 
-    override fun Region.findAll(
-        pattern: Pattern,
-        similarity: Double?
-    ) = imageMatcher.findAll(this, pattern, similarity)
+    override fun Region.findAll(pattern: Pattern, similarity: Double?) = imageMatcher.findAll(this, pattern, similarity)
 
     override fun Region.isWhite() = imageMatcher.isWhite(this)
 
@@ -65,7 +53,9 @@ class StandardAutomataApi @Inject constructor(
             .let {
                 if (upscale) {
                     it.use { cropped -> cropped.resize(cropped.size * 2.0) }
-                } else it
+                } else {
+                    it
+                }
             }
             .use { it.threshold(0.5) }
             .let {
@@ -73,12 +63,14 @@ class StandardAutomataApi @Inject constructor(
                     it.use {
                         it.fillText()
                     }
-                } else it
+                } else {
+                    it
+                }
             }
             .also { highlight(this, HighlightColor.Info) }
             .use {
                 return ocrService.detectText(it)
-        }
+            }
     }
 
     override fun Region.detectDigits(upscale: Boolean): String {
@@ -87,7 +79,9 @@ class StandardAutomataApi @Inject constructor(
             .let {
                 if (upscale) {
                     it.use { cropped -> cropped.resize(cropped.size * 2.0) }
-                } else it
+                } else {
+                    it
+                }
             }
             .also { highlight(this, HighlightColor.Info) }
             .use { raw ->
@@ -102,15 +96,10 @@ class StandardAutomataApi @Inject constructor(
             }
     }
 
-    override fun Region.findNumberInText(
-        replacements: Map<Char, Char>,
-        outlinedText: Boolean
-    ) = findLongInText(replacements, outlinedText)?.toIntExactOrNull()
+    override fun Region.findNumberInText(replacements: Map<Char, Char>, outlinedText: Boolean) =
+        findLongInText(replacements, outlinedText)?.toIntExactOrNull()
 
-    override fun Region.findLongInText(
-        replacements: Map<Char, Char>,
-        outlinedText: Boolean
-    ): Long? {
+    override fun Region.findLongInText(replacements: Map<Char, Char>, outlinedText: Boolean): Long? {
         val normalized = buildString {
             (if (outlinedText) detectText(true) else detectDigits())
                 .forEach { append(replacements[it] ?: it) }
@@ -122,19 +111,17 @@ class StandardAutomataApi @Inject constructor(
             ?.toLongOrNull()
     }
 
-    override fun Map<Pattern, Region>.exists(
-        timeout: Duration, similarity: Double?, requireAll: Boolean,
-    ) = imageMatcher.exists(
-        items = this,
-        timeout = timeout,
-        similarity = similarity,
-        requireAll = requireAll
-    )
+    override fun Map<Pattern, Region>.exists(timeout: Duration, similarity: Double?, requireAll: Boolean) =
+        imageMatcher.exists(
+            items = this,
+            timeout = timeout,
+            similarity = similarity,
+            requireAll = requireAll,
+        )
 
     private companion object {
         val NUMBER_REGEX = Regex("""\d[\d,.'’]*""")
 
-        fun Long.toIntExactOrNull() =
-            takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
+        fun Long.toIntExactOrNull() = takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
     }
 }

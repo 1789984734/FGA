@@ -13,41 +13,36 @@ import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
-
 @ScriptScope
 class MlKitOcrService @Inject constructor() : OcrService {
     private val lock = Any()
     private var textRecognizer: TextRecognizer? = null
 
-    private fun recognizer(): TextRecognizer =
-        textRecognizer ?: TextRecognition.getClient(
-            ChineseTextRecognizerOptions.Builder().build()
-        ).also { textRecognizer = it }
+    private fun recognizer(): TextRecognizer = textRecognizer ?: TextRecognition.getClient(
+        ChineseTextRecognizerOptions.Builder().build(),
+    ).also { textRecognizer = it }
 
     override fun detectText(pattern: Pattern): String = recognize(pattern)
 
-    override fun detectDigits(pattern: Pattern): String =
-        recognize(pattern).filter { it in DIGIT_WHITELIST }
+    override fun detectDigits(pattern: Pattern): String = recognize(pattern).filter { it in DIGIT_WHITELIST }
 
-    private fun recognize(pattern: Pattern): String {
-        return try {
-            synchronized(lock) {
-                (pattern as DroidCvPattern).asBitmap().use { bmp ->
-                    val usable = bmp.ensureMinSizeForMlKit()
+    private fun recognize(pattern: Pattern): String = try {
+        synchronized(lock) {
+            (pattern as DroidCvPattern).asBitmap().use { bmp ->
+                val usable = bmp.ensureMinSizeForMlKit()
                 try {
                     val image = InputImage.fromBitmap(usable, 0)
                     val result = Tasks.await(recognizer().process(image))
                     Timber.v("OCR ${usable.width}x${usable.height} -> '${result.text}'")
                     result.text
                 } finally {
-                        if (usable !== bmp) usable.recycle()
-                    }
+                    if (usable !== bmp) usable.recycle()
                 }
             }
-        } catch (e: Throwable) {
-            Timber.e(e, "ML Kit OCR 识别失败")
-            ""
         }
+    } catch (e: Throwable) {
+        Timber.e(e, "ML Kit OCR 识别失败")
+        ""
     }
 
     /**
@@ -64,7 +59,7 @@ class MlKitOcrService @Inject constructor() : OcrService {
             this,
             (width * factor).roundToInt().coerceAtLeast(MIN_OCR_SIDE),
             (height * factor).roundToInt().coerceAtLeast(MIN_OCR_SIDE),
-            true
+            true,
         )
     }
 

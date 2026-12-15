@@ -36,21 +36,33 @@ class Locations @Inject constructor(
     val interludeEndScreenClose = Region(-515, 1080, 230, 90).xFromCenter()
 
     val menuScreenRegion =
-        (if (isWide)
-            Region(-600, 1200, 600, 240)
-        else Region(-460, 1200, 460, 240))
+        (
+            if (isWide) {
+                Region(-600, 1200, 600, 240)
+            } else {
+                Region(-460, 1200, 460, 240)
+            }
+            )
             .xFromRight()
 
     val menuSelectQuestClick =
-        (if (isWide)
-            Location(-460, 440)
-        else Location(-270, 440))
+        (
+            if (isWide) {
+                Location(-460, 440)
+            } else {
+                Location(-270, 440)
+            }
+            )
             .xFromRight()
 
     val menuStartQuestClick =
-        (if (isWide)
-            Location(-350, -160)
-        else Location(-160, -90))
+        (
+            if (isWide) {
+                Location(-350, -160)
+            } else {
+                Location(-160, -90)
+            }
+            )
             .xFromRight()
             .yFromBottom()
 
@@ -70,7 +82,7 @@ class Locations @Inject constructor(
     val withdrawCloseClick = Location(-10, 1140).xFromCenter()
 
     fun locate(refillResource: RefillResourceEnum): List<Location> {
-        //scroll bar click location
+        // scroll bar click location
         val scrollBarLoc = when (refillResource) {
             RefillResourceEnum.Copper -> 1040
             else -> 300
@@ -94,7 +106,7 @@ class Locations @Inject constructor(
     }.xFromCenter()
 
     val selectedPartyRegion = Region(-370, 62, 740, 72).xFromCenter()
-    
+
     val partySelectionArray: List<Location> = (0..14).map {
         // Party 8 is on the center
         Location(((it - 7) * 50), 100).xFromCenter()
@@ -126,15 +138,18 @@ class Locations @Inject constructor(
     val resultMasterLvlUpRegion = Region(710, 160, 250, 270).xFromCenter()
     val resultScreenRegion = Region(-1180, 300, 700, 200).xFromCenter()
     val resultBondRegion = Region(720, 600, 120, 400).xFromCenter()
+
     // 国服羁绊等级提升弹窗中“牵绊等级”字样与箭头左侧升级前等级的检测区域
     val resultBondLevelTextRegion = Region(-100, 500, 900, 400).xFromCenter()
     val resultBondPreviousLevelRegion = Region(520, 720, 260, 180).xFromCenter()
+
     // 国服羁绊结算画面中从者经验下方“最大值”标识的检测区域
     val resultBondMaxRegion = Region(-1200, 900, 2400, 200).xFromCenter()
 
     val resultCeRewardRegion = Region(-230, 1216, 33, 28).xFromCenter()
     val resultCeRewardDetailsRegion = Region(if (isWide) 193 else 0, 512, 135, 115)
     val resultCeRewardCloseClick = Location(if (isWide) 265 else 80, 60)
+
     // 战斗结束后获得礼装/指令纹章/通关卡片/圣晶石等展示时，底部“请点击游戏界面/Touch Screen”检测区域（覆盖卡面偏下和通关报酬偏上的位置）
     val resultTouchScreenRegion = Region(-400, 1220, 800, 220).xFromCenter()
 
@@ -158,7 +173,7 @@ class Locations @Inject constructor(
      * The following region are used for the various enhancement screen listed below:
      * Skill Upgrade, Ascension, Append Upgrade and Grail
      */
-    val enhancementBannerRegion = when(isWide) {
+    val enhancementBannerRegion = when (isWide) {
         true -> Region(-412, 282, 241, 37).xFromCenter()
         false -> Region(-413, 324, 241, 37).xFromCenter()
     }
