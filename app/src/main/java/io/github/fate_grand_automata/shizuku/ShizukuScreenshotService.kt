@@ -55,7 +55,7 @@ class ShizukuScreenshotService(
          */
         if (closed) {
             created.close()
-            throw KnownException(KnownException.Reason.ShizukuUnavailable)
+            throw KnownException(shizukuUnavailableReason())
         }
 
         created
@@ -104,7 +104,7 @@ class ShizukuScreenshotService(
      */
     override fun startRecording(): AutoCloseable {
         val service = connection.connectedOrNull()
-            ?: throw KnownException(KnownException.Reason.ShizukuUnavailable)
+            ?: throw KnownException(shizukuUnavailableReason())
 
         return ScreenMirrorRecording(context, storageProvider, ShizukuScreenMirror(service, recordingSize(imageSize)))
     }

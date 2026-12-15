@@ -76,8 +76,6 @@ class PreferencesImpl @Inject constructor(val prefs: PrefsCore, private val comp
 
     override val stopOnBondMax by prefs.stopOnBondMax
 
-    override val boostItemSelectionMode by prefs.boostItemSelectionMode
-
     override val useRootForScreenshots by prefs.useRootForScreenshots
     override val useShizuku by prefs.useShizuku
 
