@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.prefs.core.Pref
 import io.github.fate_grand_automata.ui.DimmedIcon
@@ -48,6 +50,15 @@ fun <T> Pref<T>.remember(): MutableState<T> {
     }
 }
 
+/**
+ * Text style of a preference's explanation.
+ *
+ * Android only wraps words like "auto-detection" at their hyphen when hyphenation is on,
+ * and only hyphenates with the high-quality line breaker of [LineBreak.Paragraph].
+ */
+val preferenceSummaryStyle
+    @Composable get() = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Paragraph, hyphens = Hyphens.Auto)
+
 @Composable
 fun Preference(
     title: String,
@@ -57,27 +68,32 @@ fun Preference(
     icon: VectorIcon? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
-    trailing: @Composable (() -> Unit)? = null
+    trailing: @Composable (() -> Unit)? = null,
 ) {
     Preference(
-        title = {
-            StatusWrapper(enabled) {
-                Text(text = title, maxLines = if (singleLineTitle) 1 else Int.MAX_VALUE)
-            }
-        },
+        title = { PreferenceTitle(title, singleLineTitle, enabled) },
         summary = if (summary.isNotBlank()) {
             {
                 StatusWrapper(enabled) {
-                    Text(text = summary, style = MaterialTheme.typography.bodySmall)
+                    Text(text = summary, style = preferenceSummaryStyle)
                 }
             }
-        } else null,
+        } else {
+            null
+        },
         icon = icon,
         enabled = enabled,
         onClick = onClick,
         trailing = trailing,
-        modifier = modifier
+        modifier = modifier,
     )
+}
+
+@Composable
+fun PreferenceTitle(title: String, singleLine: Boolean, enabled: Boolean) {
+    StatusWrapper(enabled) {
+        Text(text = title, maxLines = if (singleLine) 1 else Int.MAX_VALUE)
+    }
 }
 
 @Composable
@@ -88,7 +104,7 @@ fun Preference(
     icon: VectorIcon? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
-    trailing: @Composable (() -> Unit)? = null
+    trailing: @Composable (() -> Unit)? = null,
 ) {
     StatusWrapper(enabled) {
         ListItem(
@@ -101,18 +117,18 @@ fun Preference(
                         contentDescription = "icon",
                         modifier = Modifier
                             .size(40.dp)
-                            .padding(7.dp)
+                            .padding(7.dp),
                     )
                 }
             },
             modifier = modifier.clickable(
                 enabled = onClick != null && enabled,
-                onClick = { onClick?.invoke() }
+                onClick = { onClick?.invoke() },
             ),
             trailingContent = trailing,
             // The default top-aligns rows with long summaries, which leaves trailing switches off-center.
             verticalAlignment = Alignment.CenterVertically,
-            content = title
+            content = title,
         )
     }
 }
@@ -120,8 +136,12 @@ fun Preference(
 @Composable
 fun StatusWrapper(enabled: Boolean, content: @Composable () -> Unit) {
     if (!enabled) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)) {
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+        ) {
             content()
         }
-    } else content()
+    } else {
+        content()
+    }
 }

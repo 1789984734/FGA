@@ -29,37 +29,19 @@ interface AutomataApi {
 
     operator fun Region.contains(images: Collection<Pattern>) = images.any { contains(it) }
 
-    fun Region.find(
-        pattern: Pattern,
-        similarity: Double? = null
-    ): Match? = findAll(pattern, similarity).firstOrNull()
+    fun Region.find(pattern: Pattern, similarity: Double? = null): Match? = findAll(pattern, similarity).firstOrNull()
 
-    fun Region.find(
-        patterns: Collection<Pattern>,
-        similarity: Double? = null
-    ): Match? = patterns.firstNotNullOfOrNull { find(it, similarity) }
+    fun Region.find(patterns: Collection<Pattern>, similarity: Double? = null): Match? =
+        patterns.firstNotNullOfOrNull { find(it, similarity) }
 
-    fun Pattern.find(
-        pattern: Pattern,
-        similarity: Double? = null
-    ): Match? = this.findBestMatch(pattern, similarity ?: 0.0)
+    fun Pattern.find(pattern: Pattern, similarity: Double? = null): Match? =
+        this.findBestMatch(pattern, similarity ?: 0.0)
 
-    fun Region.exists(
-        image: Pattern,
-        timeout: Duration = Duration.ZERO,
-        similarity: Double? = null
-    ): Boolean
+    fun Region.exists(image: Pattern, timeout: Duration = Duration.ZERO, similarity: Double? = null): Boolean
 
-    fun Region.waitVanish(
-        image: Pattern,
-        timeout: Duration,
-        similarity: Double? = null
-    ): Boolean
+    fun Region.waitVanish(image: Pattern, timeout: Duration, similarity: Double? = null): Boolean
 
-    fun Region.findAll(
-        pattern: Pattern,
-        similarity: Double? = null
-    ): List<Match>
+    fun Region.findAll(pattern: Pattern, similarity: Double? = null): List<Match>
 
     fun Region.isWhite(): Boolean
 
@@ -83,20 +65,14 @@ interface AutomataApi {
      *
      * OCR failures return null. Callers must never substitute a value that could cause an action.
      */
-    fun Region.findNumberInText(
-        replacements: Map<Char, Char> = emptyMap(),
-        outlinedText: Boolean = false
-    ): Int?
+    fun Region.findNumberInText(replacements: Map<Char, Char> = emptyMap(), outlinedText: Boolean = false): Int?
 
     /** Same as [findNumberInText], but supports values larger than [Int.MAX_VALUE]. */
-    fun Region.findLongInText(
-        replacements: Map<Char, Char> = emptyMap(),
-        outlinedText: Boolean = false
-    ): Long?
+    fun Region.findLongInText(replacements: Map<Char, Char> = emptyMap(), outlinedText: Boolean = false): Long?
 
     fun Map<Pattern, Region>.exists(
         timeout: Duration = Duration.ZERO,
         similarity: Double? = null,
-        requireAll: Boolean = false
+        requireAll: Boolean = false,
     ): Boolean
 }

@@ -36,12 +36,14 @@ class AutoSkillSetup @Inject constructor(
         repeat(4) { attempt ->
             when (val level = skillLevelReader.read(skillNumber)) {
                 SkillLevel.Locked -> return level
+
                 is SkillLevel.Known -> {
                     if (level == previous) {
                         return level
                     }
                     previous = level
                 }
+
                 SkillLevel.Unreadable -> previous = null
             }
 

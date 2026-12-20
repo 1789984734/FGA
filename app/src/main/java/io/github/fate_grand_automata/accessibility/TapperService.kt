@@ -80,7 +80,7 @@ class TapperService : AccessibilityService() {
             val resolver = applicationContext.contentResolver
             val enabled = Settings.Secure.getString(
                 resolver,
-                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             ) ?: ""
 
             if (enabled.split(':').none { it.equals(me, ignoreCase = true) }) {
@@ -88,7 +88,7 @@ class TapperService : AccessibilityService() {
                 Settings.Secure.putString(
                     resolver,
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                    updated
+                    updated,
                 )
                 Timber.i("Re-enabled accessibility service after external removal")
                 true

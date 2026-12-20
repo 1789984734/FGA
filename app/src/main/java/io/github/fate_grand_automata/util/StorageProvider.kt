@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.fate_grand_automata.BuildConfig
@@ -21,17 +22,13 @@ import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
-import androidx.core.net.toUri
 
 @Singleton
-class StorageProvider @Inject constructor(
-    val prefsCore: PrefsCore,
-    @param:ApplicationContext val context: Context
-) : IStorageProvider {
-    fun DocumentFile?.getOrCreateDir(name: String) =
-        this?.findFile(name)?.takeIf { it.isDirectory }
-            ?: this?.createDirectory(name)
-            ?: throw KnownException(KnownException.Reason.CouldNotCreateDirectory(name))
+class StorageProvider @Inject constructor(val prefsCore: PrefsCore, @param:ApplicationContext val context: Context) :
+    IStorageProvider {
+    fun DocumentFile?.getOrCreateDir(name: String) = this?.findFile(name)?.takeIf { it.isDirectory }
+        ?: this?.createDirectory(name)
+        ?: throw KnownException(KnownException.Reason.CouldNotCreateDirectory(name))
 
     fun DocumentFile?.getOrCreateFile(name: String, mime: String = mimeAny) =
         this?.findFile(name)?.takeIf { !it.isDirectory }
@@ -47,9 +44,12 @@ class StorageProvider @Inject constructor(
     val rootDirName
         get() = dirRoot?.name
 
+    val rootUri
+        get() = dirRoot?.uri
+
     private val recordingFile: DocumentFile
         get() {
-            val sdf = SimpleDateFormat("yyyy-MM-dd-hh-mm-ss", Locale.getDefault())
+            val sdf = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.getDefault())
             val timeString = sdf.format(Date())
             return dirRoot.getOrCreateFile("record-$timeString.mp4")
         }
@@ -115,7 +115,7 @@ class StorageProvider @Inject constructor(
     private class SupportFolders(
         val dirRoot: DocumentFile?,
         val imageFolder: DocumentFile,
-        val perKind: Map<SupportImageKind, DocumentFile>
+        val perKind: Map<SupportImageKind, DocumentFile>,
     )
 
     private var supportFolders: SupportFolders? = null
@@ -132,13 +132,13 @@ class StorageProvider @Inject constructor(
             imageFolder,
             SupportImageKind.entries.associateWith { kind ->
                 imageFolder.getOrCreateDir(kind.folderName)
-            }
+            },
         ).also { supportFolders = it }
     }
 
     val shouldExtractSupportImages
-        get() = supportFolders?.takeIf { it.dirRoot === dirRoot } == null
-                && dirRoot?.findFile(supportFolderName) == null
+        get() = supportFolders?.takeIf { it.dirRoot === dirRoot } == null &&
+            dirRoot?.findFile(supportFolderName) == null
 
     /**
      * True when the support images were extracted by a different app version,
@@ -146,16 +146,14 @@ class StorageProvider @Inject constructor(
      */
     val areSupportImagesOutdated
         get() = prefsCore.supportImagesExtractedVersion.get() != BuildConfig.VERSION_CODE &&
-                !shouldExtractSupportImages
+            !shouldExtractSupportImages
 
-    fun markSupportImagesExtracted() =
-        prefsCore.supportImagesExtractedVersion.set(BuildConfig.VERSION_CODE)
+    fun markSupportImagesExtracted() = prefsCore.supportImagesExtractedVersion.set(BuildConfig.VERSION_CODE)
 
     private val SupportImageKind.imageFolder
         get() = supportFolders().perKind.getValue(this)
 
-    fun supportImageWriter(kind: SupportImageKind) =
-        SupportImageWriter(resolver, kind, kind.imageFolder.uri)
+    fun supportImageWriter(kind: SupportImageKind) = SupportImageWriter(resolver, kind, kind.imageFolder.uri)
 
     override fun writeSupportImage(kind: SupportImageKind, name: String): OutputStream =
         supportImageWriter(kind).write(name)
@@ -163,20 +161,21 @@ class StorageProvider @Inject constructor(
     override fun readSupportImage(kind: SupportImageKind, name: String): List<InputStream> {
         val file = kind.imageFolder.findFile(name)
             ?: throw KnownException(
-                KnownException.Reason.CouldNotOpenSupportFileForReading(kind, name)
+                KnownException.Reason.CouldNotOpenSupportFileForReading(kind, name),
             )
 
         val files: List<DocumentFile> = if (file.isDirectory) {
             file.listFiles()
-                .takeUnless { it.isEmpty() }
-                ?.filter { it.name != null && !it.name!!.lowercase().contains("nomedia") }
-                ?: throw KnownException(KnownException.Reason.SupportFolderIsEmpty(kind, name))
-        } else listOf(file)
+                .filter { !it.isDirectory && it.name?.lowercase()?.contains("nomedia") == false }
+                .ifEmpty { throw KnownException(KnownException.Reason.SupportFolderIsEmpty(kind, name)) }
+        } else {
+            listOf(file)
+        }
 
         return files.map {
             resolver.openInputStream(it.uri)
                 ?: throw KnownException(
-                    KnownException.Reason.CouldNotOpenSupportFileForReading(kind, name)
+                    KnownException.Reason.CouldNotOpenSupportFileForReading(kind, name),
                 )
         }
     }
@@ -193,10 +192,10 @@ class StorageProvider @Inject constructor(
         val sdf = SimpleDateFormat("yyyy-MM-dd-hh-mm-ss", Locale.getDefault())
         val timeString = sdf.format(Date())
 
-        for ((i, pattern) in patterns.withIndex()) {
-            val dropFileName = "${timeString}.${i}.png"
+        try {
+            for ((i, pattern) in patterns.withIndex()) {
+                val dropFileName = "$timeString.$i.png"
 
-            pattern.use {
                 val file = dropsFolder.createFile(mimePng, dropFileName)
                     ?: throw KnownException(KnownException.Reason.CouldNotCreateDropScreenshotFile)
 
@@ -204,6 +203,9 @@ class StorageProvider @Inject constructor(
                     pattern.save(stream)
                 }
             }
+        } finally {
+            // Also the copies after a failed one, which the loop never reached
+            patterns.forEach { it.close() }
         }
     }
 
@@ -214,7 +216,7 @@ class StorageProvider @Inject constructor(
         val sdf = SimpleDateFormat("yyyy-MM-dd-hh-mm-ss", Locale.getDefault())
         val timeString = sdf.format(Date())
 
-        val dropFileName = "bond-${server.simple.uppercase()}-${timeString}.png"
+        val dropFileName = "bond-${server.simple.uppercase()}-$timeString.png"
 
         pattern.use {
             val file = bondFolder.createFile(mimePng, dropFileName)

@@ -44,18 +44,18 @@ class GrandSupportSelectionTest {
         battle = mockk(relaxed = true),
         skill = mockk(relaxed = true),
         servant = mockk(relaxed = true),
-        soundPlayer = mockk(relaxed = true)
+        soundPlayer = mockk(relaxed = true),
     )
 
     // 第2张卡片（完整显示）的位置，与模拟器实测一致
     private val cardBounds = SupportBounds(
-        supportLocations.defaultBounds.copy(y = 668)
+        supportLocations.defaultBounds.copy(y = 668),
     )
 
     private fun createApi(
         grandPresent: Boolean,
         patternMatches: Map<Pattern, List<Match>> = emptyMap(),
-        cePatterns: Map<String, List<Pattern>> = emptyMap()
+        cePatterns: Map<String, List<Pattern>> = emptyMap(),
     ): Pair<IFgoAutomataApi, SupportSelectionGrandChecker> {
         val images = mockk<IImageLoader>(relaxed = true)
         val grandLabelPattern = mockk<Pattern>(relaxed = true)
@@ -85,7 +85,7 @@ class GrandSupportSelectionTest {
     private fun createPreferredSelection(
         api: IFgoAutomataApi,
         prefs: ISupportPreferences,
-        grandChecker: SupportSelectionGrandChecker
+        grandChecker: SupportSelectionGrandChecker,
     ): PreferredSupportSelection {
         val ces = listOf("custom.png")
         every { prefs.preferredServants } returns emptyList()
@@ -111,7 +111,7 @@ class GrandSupportSelectionTest {
             grandChecker = grandChecker,
             servantSelection = servantSelection,
             ceSelection = ceSelection,
-            friendSelection = mockk(relaxed = true)
+            friendSelection = mockk(relaxed = true),
         )
     }
 
@@ -156,23 +156,23 @@ class GrandSupportSelectionTest {
             grandPresent = true,
             patternMatches = mapOf(
                 lunchtime to emptyList(),
-                teatime to listOf(teatimeSlot3Match)
+                teatime to listOf(teatimeSlot3Match),
             ),
             cePatterns = mapOf(
                 "Chaldea Lunchtime.png" to listOf(lunchtime),
-                "Chaldea Teatime.png" to listOf(teatime)
-            )
+                "Chaldea Teatime.png" to listOf(teatime),
+            ),
         )
 
         val ceSelection = CESelection(
             api = api,
             supportPrefs = prefs,
             starChecker = mockk(relaxed = true),
-            grandChecker = grandChecker
+            grandChecker = grandChecker,
         )
 
         assertFalse(
-            ceSelection.check(listOf("Chaldea Lunchtime.png", "Chaldea Teatime.png"), cardBounds)
+            ceSelection.check(listOf("Chaldea Lunchtime.png", "Chaldea Teatime.png"), cardBounds),
         )
     }
 
@@ -193,23 +193,23 @@ class GrandSupportSelectionTest {
             grandPresent = true,
             patternMatches = mapOf(
                 lunchtime to listOf(lunchtimeSlot1Match),
-                teatime to listOf(teatimeSlot3Match)
+                teatime to listOf(teatimeSlot3Match),
             ),
             cePatterns = mapOf(
                 "Chaldea Lunchtime.png" to listOf(lunchtime),
-                "Chaldea Teatime.png" to listOf(teatime)
-            )
+                "Chaldea Teatime.png" to listOf(teatime),
+            ),
         )
 
         val ceSelection = CESelection(
             api = api,
             supportPrefs = prefs,
             starChecker = mockk(relaxed = true),
-            grandChecker = grandChecker
+            grandChecker = grandChecker,
         )
 
         assertTrue(
-            ceSelection.check(listOf("Chaldea Lunchtime.png", "Chaldea Teatime.png"), cardBounds)
+            ceSelection.check(listOf("Chaldea Lunchtime.png", "Chaldea Teatime.png"), cardBounds),
         )
     }
 
@@ -228,18 +228,18 @@ class GrandSupportSelectionTest {
         val (api, grandChecker) = createApi(
             grandPresent = true,
             patternMatches = mapOf(
-                customCe to listOf(slot3Match, slot1Match)
+                customCe to listOf(slot3Match, slot1Match),
             ),
             cePatterns = mapOf(
-                "custom.png" to listOf(customCe)
-            )
+                "custom.png" to listOf(customCe),
+            ),
         )
 
         val ceSelection = CESelection(
             api = api,
             supportPrefs = prefs,
             starChecker = mockk(relaxed = true),
-            grandChecker = grandChecker
+            grandChecker = grandChecker,
         )
 
         assertTrue(ceSelection.check(listOf("custom.png"), cardBounds))

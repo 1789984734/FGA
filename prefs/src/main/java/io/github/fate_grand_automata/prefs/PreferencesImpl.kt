@@ -16,10 +16,8 @@ import io.github.lib_automata.PlatformPrefs
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
-class PreferencesImpl @Inject constructor(
-    val prefs: PrefsCore,
-    private val completedRunsHolder: CompletedRunsHolder,
-) : IPreferences {
+class PreferencesImpl @Inject constructor(val prefs: PrefsCore, private val completedRunsHolder: CompletedRunsHolder) :
+    IPreferences {
     override var scriptMode by prefs.scriptMode
 
     override var gameServer = GameServers.default
@@ -44,7 +42,6 @@ class PreferencesImpl @Inject constructor(
         }
         set(value) {
             lastPerServerConfigPref = value
-
         }
 
     private var lastConfig: IBattleConfig? = null
@@ -56,7 +53,9 @@ class PreferencesImpl @Inject constructor(
 
                 if (it != null && it.id == currentSelectedKey) {
                     it
-                } else forBattleConfig(currentSelectedKey)
+                } else {
+                    forBattleConfig(currentSelectedKey)
+                }
             }
 
             lastConfig = config
@@ -77,9 +76,8 @@ class PreferencesImpl @Inject constructor(
 
     override val stopOnBondMax by prefs.stopOnBondMax
 
-    override val boostItemSelectionMode by prefs.boostItemSelectionMode
-
     override val useRootForScreenshots by prefs.useRootForScreenshots
+    override val useShizuku by prefs.useShizuku
 
     override val recordScreen by prefs.recordScreen
 
@@ -135,14 +133,19 @@ class PreferencesImpl @Inject constructor(
 
     override val skill: ISkillPreferences = SkillPrefs(prefs.skill)
 
-    override fun forBattleConfig(id: String): IBattleConfig =
-        autoSkillMap.getOrPut(id) {
-            BattleConfig(
-                id,
-                prefs
-            )
-        }
+    /*
+     * Synchronized like adding and removing configs, since imports run on a background thread
+     * while the editor removes unnamed configs on the main thread.
+     */
+    @Synchronized
+    override fun forBattleConfig(id: String): IBattleConfig = autoSkillMap.getOrPut(id) {
+        BattleConfig(
+            id,
+            prefs,
+        )
+    }
 
+    @Synchronized
     override fun addBattleConfig(id: String): IBattleConfig {
         battleConfigList = battleConfigList
             .toMutableSet()
@@ -151,6 +154,7 @@ class PreferencesImpl @Inject constructor(
         return forBattleConfig(id)
     }
 
+    @Synchronized
     override fun removeBattleConfig(id: String) {
         prefs.context.deleteSharedPreferences(id)
         autoSkillMap.remove(id)
@@ -159,7 +163,6 @@ class PreferencesImpl @Inject constructor(
         battleConfigList = battleConfigList
             .toMutableSet()
             .apply { remove(id) }
-
 
         serverPrefsMap.values.forEach {
             if (it.selectedAutoSkillKey == id) {
@@ -174,19 +177,16 @@ class PreferencesImpl @Inject constructor(
         serverPrefsMap.getOrPut(server.simple) {
             PerServerConfigPrefs(
                 GameServers.deserialize(server.simple)!!,
-                prefs
+                prefs,
             )
         }
 
-    override fun addPerServerConfigPref(server: GameServer): IPerServerConfigPrefs {
-        return getPerServerConfigPref(server)
-    }
+    override fun addPerServerConfigPref(server: GameServer): IPerServerConfigPrefs = getPerServerConfigPref(server)
 
     override fun isOnboardingRequired(): Boolean =
         prefs.onboardingCompletedVersion.get() < PrefsCore.CURRENT_ONBOARDING_VERSION
 
-    override fun completedOnboarding() =
-        prefs.onboardingCompletedVersion.set(PrefsCore.CURRENT_ONBOARDING_VERSION)
+    override fun completedOnboarding() = prefs.onboardingCompletedVersion.set(PrefsCore.CURRENT_ONBOARDING_VERSION)
 
     override fun updateCompletedRuns(runs: Int) {
         completedRunsHolder.update(runs)

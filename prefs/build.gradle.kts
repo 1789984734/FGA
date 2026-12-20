@@ -2,6 +2,24 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.spotless)
+}
+
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint(libs.versions.ktlint.version.get())
+    }
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktlint(libs.versions.ktlint.version.get())
+    }
+}
+
+configurations.configureEach {
+    // Workaround for Hilt potentially lagging behind latest Kotlin:
+    // https://github.com/google/dagger/issues/5415
+    resolutionStrategy.force(libs.kotlin.metadata.jvm)
 }
 
 android {

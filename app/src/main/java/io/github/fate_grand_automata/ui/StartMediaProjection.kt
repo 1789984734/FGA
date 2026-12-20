@@ -16,15 +16,16 @@ class StartMediaProjection : ActivityResultContract<Unit, Intent?>() {
         // config skips the single-app/multi-app picker sheet added in Android 14.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             return mediaProjectionManager.createScreenCaptureIntent(
-                MediaProjectionConfig.createConfigForDefaultDisplay()
+                MediaProjectionConfig.createConfigForDefaultDisplay(),
             )
         }
 
         return mediaProjectionManager.createScreenCaptureIntent()
     }
 
-    override fun parseResult(resultCode: Int, intent: Intent?) =
-        if (resultCode != Activity.RESULT_OK)
-            null
-        else intent
+    override fun parseResult(resultCode: Int, intent: Intent?) = if (resultCode != Activity.RESULT_OK) {
+        null
+    } else {
+        intent
+    }
 }

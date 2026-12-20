@@ -5,6 +5,24 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.spotless)
+}
+
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint(libs.versions.ktlint.version.get())
+    }
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktlint(libs.versions.ktlint.version.get())
+    }
+}
+
+configurations.configureEach {
+    // Workaround for Hilt potentially lagging behind latest Kotlin:
+    // https://github.com/google/dagger/issues/5415
+    resolutionStrategy.force(libs.kotlin.metadata.jvm)
 }
 
 android {
@@ -22,6 +40,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     androidResources {
@@ -104,6 +123,7 @@ kotlin {
         optIn.add("androidx.compose.ui.ExperimentalComposeUiApi")
         optIn.add("androidx.compose.foundation.layout.ExperimentalLayoutApi")
         optIn.add("androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi")
+        optIn.add("androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi")
     }
 }
 
@@ -111,6 +131,8 @@ dependencies {
     implementation(project(":libautomata"))
     implementation(project(":scripts"))
     implementation(project(":prefs"))
+
+    implementation(libs.kotlin.stdlib)
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
@@ -124,7 +146,6 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.savedstate)
     implementation(libs.lifecycle.viewmodel.compose)
-
 
     implementation(libs.kotlinx.serialization.json)
 
@@ -142,6 +163,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.material3.window.size)
+    implementation(libs.compose.material3.adaptive.navigation3)
     implementation(libs.compose.material.icons.core)
     implementation(libs.compose.material.icons.extended)
 
@@ -152,12 +174,16 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
+    implementation(libs.accompanist.permissions)
 
     implementation(libs.google.android.play.update.ktx)
     implementation(libs.coil)
     implementation(libs.coil.gif)
 
     implementation(libs.reorderable)
+
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 
     testImplementation(platform(libs.junit.bom)) {
         because("kotlin-test comes with conflicting junit versions")

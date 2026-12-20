@@ -20,4 +20,10 @@ interface ScreenshotService : AutoCloseable {
      * @return [AutoCloseable] which can be closed to stop recording, or null if recording is not supported
      */
     fun startRecording(): AutoCloseable?
+
+    /**
+     * Frees capture resources that would otherwise keep running between script runs. The next
+     * [takeScreenshot] sets them up again. Does nothing unless the capture can be restarted cheaply.
+     */
+    fun releaseBetweenRuns() {}
 }

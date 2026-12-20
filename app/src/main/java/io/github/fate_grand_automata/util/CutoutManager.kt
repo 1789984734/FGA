@@ -12,10 +12,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class CutoutManager @Inject constructor(
-    private val display: DisplayHelper,
-    private val prefsCore: PrefsCore,
-) {
+class CutoutManager @Inject constructor(private val display: DisplayHelper, private val prefsCore: PrefsCore) {
     private var cutoutFound = false
 
     fun applyCutout(activity: Activity) {
@@ -38,7 +35,7 @@ class CutoutManager @Inject constructor(
         cutoutFound = true
         Timber.d(
             "Detected display cutout: L=${displayCutout.safeInsetLeft} T=${displayCutout.safeInsetTop} " +
-                    "R=${displayCutout.safeInsetRight} B=${displayCutout.safeInsetBottom}"
+                "R=${displayCutout.safeInsetRight} B=${displayCutout.safeInsetBottom}",
         )
     }
 
@@ -53,7 +50,9 @@ class CutoutManager @Inject constructor(
 
         return when (prefsCore.gameAreaMode.get()) {
             GameAreaMode.Default -> Region(0, 0, w, h)
+
             GameAreaMode.Duo -> Region(192, 0, 2400, h)
+
             GameAreaMode.Custom -> {
                 val l = prefsCore.gameOffsetLeft.get()
                 val t = prefsCore.gameOffsetTop.get()
