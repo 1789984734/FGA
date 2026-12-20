@@ -133,6 +133,11 @@ class PreferencesImpl @Inject constructor(val prefs: PrefsCore, private val comp
 
     override val skill: ISkillPreferences = SkillPrefs(prefs.skill)
 
+    /*
+     * Synchronized like adding and removing configs, since imports run on a background thread
+     * while the editor removes unnamed configs on the main thread.
+     */
+    @Synchronized
     override fun forBattleConfig(id: String): IBattleConfig = autoSkillMap.getOrPut(id) {
         BattleConfig(
             id,
@@ -140,6 +145,7 @@ class PreferencesImpl @Inject constructor(val prefs: PrefsCore, private val comp
         )
     }
 
+    @Synchronized
     override fun addBattleConfig(id: String): IBattleConfig {
         battleConfigList = battleConfigList
             .toMutableSet()
@@ -148,6 +154,7 @@ class PreferencesImpl @Inject constructor(val prefs: PrefsCore, private val comp
         return forBattleConfig(id)
     }
 
+    @Synchronized
     override fun removeBattleConfig(id: String) {
         prefs.context.deleteSharedPreferences(id)
         autoSkillMap.remove(id)
