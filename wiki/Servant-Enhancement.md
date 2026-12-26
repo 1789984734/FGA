@@ -11,16 +11,23 @@ FGA selects the embers with the game's **Auto Select** button, so it uses whatev
 
 ## Options
 
-- **Redirect to Ascension upon reaching the level cap:** at the level cap, open the Ascension screen.
-- **Perform Ascension:** also ascend the Servant, then go back to leveling. Ascension with duplicate Servants isn't supported.
-- **Redirect to Palingenesis upon reaching the level cap:** at the level cap, open the Palingenesis (Holy Grail) screen and stop there.
+- **Perform Ascension** lets FGA ascend the Servant and resume leveling. Ascension with duplicate Servants isn't supported.
+- **Perform Palingenesis** lets FGA spend Holy Grails to raise the level cap and resume leveling.
 
-If both redirects are possible, Ascension wins.
+If both options apply, FGA performs Ascension first.
+
+### Target level on the CN server
+
+Enable **Perform Palingenesis** to choose a target for this run. Pick **90**, **100**, **110** or **120** with **Quick select**, or use the − and + buttons to choose any even level from 90 through 120. Each run starts with a target of 100.
+
+FGA stops when the Servant reaches the target. For example, at 98/100 with a target of 100, FGA feeds embers until the Servant reaches 100/100 without spending another Grail. If the unlocked cap already exceeds the target, FGA stops before selecting embers to avoid overshooting.
+
+If FGA cannot verify the current level and cap after three retries, it stops and shows a message.
 
 ## When it stops
 
-- **Max Level Achieved:** the level cap is reached and no redirect applies.
-- **Redirected to Ascension** or **Redirected to Palingenesis**
+- **Max Level Achieved** when the Servant reaches the cap and neither option applies
 - **Insufficient Embers or QP**
 - **Unable to perform Ascension**
+- **Unable to continue Palingenesis**
 - **No Servant Selected**

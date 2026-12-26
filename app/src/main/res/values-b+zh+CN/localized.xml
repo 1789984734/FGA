@@ -422,6 +422,12 @@
     <string name="servant_enhancement">"从者强化"</string>
     <string name="servant_enhancement_aborted">"从者强化终止"</string>
     <string name="servant_enhancement_max_level">"达到最大等级"</string>
+    <string name="servant_enhancement_target_level">"本次目标等级"</string>
+    <string name="servant_enhancement_target_range">"%1$d～%2$d 级，仅限偶数"</string>
+    <string name="servant_enhancement_target_presets">"快捷选择"</string>
+    <string name="servant_enhancement_target_reached">"已达到本次目标等级 Lv.%1$d"</string>
+    <string name="servant_enhancement_target_below_cap">"目标等级 Lv.%1$d 低于已解锁的等级上限 Lv.%2$d，为避免超出目标，已停止强化。"</string>
+    <string name="servant_enhancement_level_unreadable">"无法确认从者的当前等级和等级上限，已停止强化。"</string>
     <string name="servant_enhancement_no_embers_or_qp_left">"种火或QP不足"</string>
     <string name="servant_enhancement_none_selected">"未选择从者。请选择一名从者后再继续。"</string>
     <string name="servant_enhancement_perform_ascension_failed">"无法执行灵基再临"</string>

@@ -11,7 +11,7 @@ sealed class ScriptLauncherResponse {
     data object SupportImageMaker : ScriptLauncherResponse()
     data object Battle : ScriptLauncherResponse()
 
-    data object ServantEnhancement : ScriptLauncherResponse()
+    data class ServantEnhancement(val targetLevel: Int?) : ScriptLauncherResponse()
     data object SoundPlayer : ScriptLauncherResponse()
 
     /**

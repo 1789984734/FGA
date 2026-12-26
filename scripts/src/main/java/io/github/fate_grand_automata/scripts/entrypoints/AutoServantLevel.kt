@@ -3,8 +3,11 @@ package io.github.fate_grand_automata.scripts.entrypoints
 import io.github.fate_grand_automata.scripts.IFgoAutomataApi
 import io.github.fate_grand_automata.scripts.Images
 import io.github.fate_grand_automata.scripts.enums.GameServer
+import io.github.fate_grand_automata.scripts.models.ServantLevelState
 import io.github.fate_grand_automata.scripts.modules.ConnectionRetry
 import io.github.fate_grand_automata.scripts.modules.EnhancementScreen
+import io.github.fate_grand_automata.scripts.modules.ServantLevel
+import io.github.fate_grand_automata.scripts.modules.ServantLevelReader
 import io.github.lib_automata.EntryPoint
 import io.github.lib_automata.ExitManager
 import io.github.lib_automata.Highlighter
@@ -24,6 +27,8 @@ private const val AUTO_SELECT_SIMILARITY = 0.85
 class AutoServantLevel @Inject constructor(
     private val connectionRetry: ConnectionRetry,
     private val enhancementScreen: EnhancementScreen,
+    private val levelReader: ServantLevelReader,
+    state: ServantLevelState,
     exitManager: ExitManager,
     api: IFgoAutomataApi,
 ) : EntryPoint(exitManager),
@@ -62,6 +67,10 @@ class AutoServantLevel @Inject constructor(
          */
 
         data object MaxLevelAchieved : ExitReason()
+
+        data class TargetReached(val target: Int) : ExitReason()
+        data class TargetBelowCap(val target: Int, val cap: Int) : ExitReason()
+        data object LevelUnreadable : ExitReason()
 
         /**
          * The script exited because it was redirected to the ascension menu.
@@ -110,9 +119,11 @@ class AutoServantLevel @Inject constructor(
      */
     private var isRefundWindowClicked = false
 
-    private var isInGrail = false
-
-    private var grailConfirmationAccepted = false
+    // Only CN offers per-run targets. Other servers keep their existing checkbox behavior.
+    private val isCn = prefs.gameServer == GameServer.Cn
+    private val targetLevel = state.targetLevel.takeIf { isCn }
+    private val shouldPerformGrail = if (isCn) targetLevel != null else prefs.servant.shouldPerformGrail
+    private var verifiedLevel: ServantLevel? = null
 
     /**
      * Whether the server's enhancement screen has the auto fill toggle. On those servers an
@@ -129,21 +140,29 @@ class AutoServantLevel @Inject constructor(
             throw ServantUpgradeException(ExitReason.NoServantSelected)
         }
 
+        // Check before any existing ember prompt can be accepted. Ascension has no level pair.
+        if (targetLevel != null && !isInAscensionMenu()) {
+            verifyLevel()
+        }
+
         val screens: Map<() -> Boolean, () -> Unit> = mapOf(
             { connectionRetry.needsToRetry() } to { connectionRetry.retry() },
             { isMaxLevel() } to { checkMaxLevelRedirectOrExit() },
+            // Only performGrail may operate on this screen after verifying the level.
+            { isInGrailMenu() } to { throw ServantUpgradeException(ExitReason.UnableToPerformGrail) },
             { isAutoSelectMinimumEmberForLowQP() } to { performMinimumEmberForLowQPEnhancement() },
             { isEmberSelectionDialogVisible() } to { performEnhancement() },
             { enhancementScreen.isTemporaryServantWarning() } to { locations.tempServantEnhancementLocation.click() },
             { isEmptyEmberOrQPDialogVisible() } to {
                 handlePromptDialog()
             },
-            { isGrailConfirmationDialogVisible() } to { confirmGrail() },
             { isFinalConfirmDialogVisible() } to { confirmEnhancement() },
             { isAutoSelectVisible() } to { performAutoSelect() },
-            { isAutoSelectOff() } to { throw ServantUpgradeException(ExitReason.MaxLevelAchieved) },
+            { isAutoSelectOff() } to {
+                verifyLevel(requireMax = true)
+                throw ServantUpgradeException(ExitReason.MaxLevelAchieved)
+            },
             { isInAscensionMenu() } to { handlePerformedAscension() },
-            { isInGrailMenu() } to { handleGrailMenu() },
         )
 
         while (true) {
@@ -153,11 +172,39 @@ class AutoServantLevel @Inject constructor(
                     .filter { (validator, _) -> validator() }
                     .map { (_, actor) -> actor }
                     .firstOrNull()
-            } ?: { locations.enhancementSkipRapidClick.click(5) }
+            } ?: ::skipAnimation
             actor.invoke()
 
             0.5.seconds.wait()
         }
+    }
+
+    private fun skipAnimation() = locations.enhancementSkipRapidClick.click(5)
+
+    /** A newly unlocked cap equal to the target still needs embers until the actual level reaches it. */
+    private fun verifyLevel(
+        expectedCap: Int? = verifiedLevel?.cap,
+        expectedCurrent: Int? = null,
+        requireMax: Boolean = false,
+    ): ServantLevel? {
+        val target = targetLevel ?: return null
+        val previous = verifiedLevel
+        val level = levelReader.read {
+            // A cap above target only stops the run. Never act on an impossible pair, even at startup.
+            (it.cap > target || it.hasPlausibleGrailProgress) &&
+                (previous == null || it.current >= previous.current) &&
+                (expectedCap == null || it.cap == expectedCap) &&
+                (expectedCurrent == null || it.current == expectedCurrent) &&
+                (!requireMax || it.current == it.cap)
+        } ?: throw ServantUpgradeException(ExitReason.LevelUnreadable)
+        if (level.current >= target) {
+            throw ServantUpgradeException(ExitReason.TargetReached(target))
+        }
+        if (level.cap > target) {
+            throw ServantUpgradeException(ExitReason.TargetBelowCap(target, level.cap))
+        }
+        verifiedLevel = level
+        return level
     }
 
     /**
@@ -172,11 +219,12 @@ class AutoServantLevel @Inject constructor(
             // wait for debug rectangles to disappear
             (Highlighter.DEFAULT_DURATION + 0.1.seconds).wait()
         }
+        val level = verifyLevel(requireMax = true)
         var ascensionRedirect = false
         var grailRedirect = false
         useSameSnapIn {
             ascensionRedirect = prefs.servant.shouldPerformAscension && isRedirectAscensionVisible()
-            grailRedirect = prefs.servant.shouldPerformGrail && isRedirectGrailVisible()
+            grailRedirect = shouldPerformGrail && isRedirectGrailVisible()
         }
         when {
             ascensionRedirect -> {
@@ -189,21 +237,38 @@ class AutoServantLevel @Inject constructor(
                 }
             }
 
-            grailRedirect -> {
-                while (true) {
-                    locations.servant.servantRedirectCheckRegion(prefs.gameServer).click()
-                    val isVisible = waitUntilGrailVisible()
-                    if (isVisible) {
-                        break
-                    }
-                }
-                isInGrail = true
-            }
+            grailRedirect -> performGrail(level)
 
             else -> {
                 throw ServantUpgradeException(ExitReason.MaxLevelAchieved)
             }
         }
+    }
+
+    /** Keep the whole operation out of the normal loop, whose OK buttons overlap the Grail dialog. */
+    private fun performGrail(level: ServantLevel?) {
+        val nextCap = level?.nextGrailCap
+        if (targetLevel != null && (nextCap == null || nextCap > targetLevel)) {
+            throw ServantUpgradeException(ExitReason.UnableToPerformGrail)
+        }
+
+        openGrailMenu()
+        confirmGrailOnce()
+        waitForGrailResult()
+        handleCompletedGrail()
+        // A Grail raises the cap only. The next enhancement raises the actual level.
+        verifyLevel(expectedCap = nextCap, expectedCurrent = level?.current)
+    }
+
+    private fun openGrailMenu() {
+        repeat(3) {
+            locations.servant.servantRedirectCheckRegion(prefs.gameServer).click()
+            if (waitUntilGrailVisible()) {
+                0.5.seconds.wait()
+                return
+            }
+        }
+        throw ServantUpgradeException(ExitReason.UnableToPerformGrail)
     }
 
     /**
@@ -226,16 +291,12 @@ class AutoServantLevel @Inject constructor(
         }
     }
 
-    private fun handleGrailMenu() {
-        if (grailConfirmationAccepted) {
-            handleCompletedGrail()
-            return
-        }
-
+    private fun confirmGrailOnce() {
         val confirmationPatterns = enhancementScreen.okButtonPatterns
             .associateWith { locations.servant.grailConfirmationDialogRegion }
 
         repeat(3) { attempt ->
+            if (!isInGrailMenu()) throw ServantUpgradeException(ExitReason.UnableToPerformGrail)
             locations.enhancementClick.click()
 
             if (confirmationPatterns.exists(
@@ -243,6 +304,12 @@ class AutoServantLevel @Inject constructor(
                     similarity = GRAIL_CONFIRMATION_SIMILARITY,
                 )
             ) {
+                0.5.seconds.wait()
+                if (!isGrailConfirmationDialogVisible()) {
+                    throw ServantUpgradeException(ExitReason.UnableToPerformGrail)
+                }
+                locations.servant.grailConfirmationDialogRegion.click()
+                1.seconds.wait()
                 return
             }
 
@@ -251,6 +318,23 @@ class AutoServantLevel @Inject constructor(
             }
         }
 
+        throw ServantUpgradeException(ExitReason.UnableToPerformGrail)
+    }
+
+    private fun waitForGrailResult() {
+        // A slow connection can leave the same confirmation on screen. Never confirm it twice.
+        repeat(20) {
+            0.5.seconds.wait()
+            val action = useSameSnapIn {
+                when {
+                    connectionRetry.needsToRetry() -> connectionRetry::retry
+                    isGrailConfirmationDialogVisible() -> ({})
+                    isInGrailMenu() -> null
+                    else -> ::skipAnimation
+                }
+            } ?: return
+            action()
+        }
         throw ServantUpgradeException(ExitReason.UnableToPerformGrail)
     }
 
@@ -265,15 +349,11 @@ class AutoServantLevel @Inject constructor(
         repeat(3) {
             locations.servant.returnToEnhancementFromGrailLocation.click()
             if (waitUntilServantMenuVisible()) {
-                grailConfirmationAccepted = false
-                isInGrail = false
                 return
             }
 
             locations.servant.returnToServantMenuFromGrailLocation.click()
             if (waitUntilServantMenuVisible()) {
-                grailConfirmationAccepted = false
-                isInGrail = false
                 return
             }
 
@@ -302,6 +382,7 @@ class AutoServantLevel @Inject constructor(
         locations.servant.returnToServantMenuFromAscensionLocation.click()
         0.5.seconds.wait()
         waitUntilServantMenuVisible()
+        verifyLevel(expectedCap = null)
     }
 
     /**
@@ -311,6 +392,7 @@ class AutoServantLevel @Inject constructor(
      * @see isAutoSelectVisible
      */
     private fun performAutoSelect() {
+        if (verifiedLevel == null) verifyLevel()
         if (!stateAutoFill) {
             locations.servant.servantAutoSelectRegion.click()
             return
@@ -368,12 +450,6 @@ class AutoServantLevel @Inject constructor(
      */
     private fun confirmEnhancement() {
         locations.servant.finalConfirmRegion.click()
-        1.0.seconds.wait()
-    }
-
-    private fun confirmGrail() {
-        locations.servant.grailConfirmationDialogRegion.click()
-        grailConfirmationAccepted = true
         1.0.seconds.wait()
     }
 
@@ -441,13 +517,12 @@ class AutoServantLevel @Inject constructor(
      */
     private fun isFinalConfirmDialogVisible() = enhancementScreen.isOkButtonIn(locations.servant.finalConfirmRegion)
 
-    private fun isGrailConfirmationDialogVisible() = isInGrail &&
-        enhancementScreen.okButtonPatterns.any {
-            locations.servant.grailConfirmationDialogRegion.exists(
-                it,
-                similarity = GRAIL_CONFIRMATION_SIMILARITY,
-            )
-        }
+    private fun isGrailConfirmationDialogVisible() = enhancementScreen.okButtonPatterns.any {
+        locations.servant.grailConfirmationDialogRegion.exists(
+            it,
+            similarity = GRAIL_CONFIRMATION_SIMILARITY,
+        )
+    }
 
     /**
      * This function will check if the servant is max level.

@@ -45,7 +45,11 @@ fun ScriptLauncher(
 
                 ScriptModeEnum.CEBomb -> ceBombLauncher(prefs, modifier)
 
-                ScriptModeEnum.ServantLevel -> servantLevelLauncher(prefsCore.servantEnhancement, modifier)
+                ScriptModeEnum.ServantLevel -> servantLevelLauncher(
+                    prefsCore.servantEnhancement,
+                    prefs.gameServer,
+                    modifier,
+                )
 
                 ScriptModeEnum.Skill -> skillLauncher(skillUpgradeState, modifier)
 
