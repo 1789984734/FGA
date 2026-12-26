@@ -279,6 +279,15 @@ class ScriptManager @Inject constructor(
                     AutoServantLevel.ExitReason.MaxLevelAchieved ->
                         context.getString(R.string.servant_enhancement_max_level)
 
+                    is AutoServantLevel.ExitReason.TargetReached ->
+                        context.getString(R.string.servant_enhancement_target_reached, reason.target)
+
+                    is AutoServantLevel.ExitReason.TargetBelowCap ->
+                        context.getString(R.string.servant_enhancement_target_below_cap, reason.target, reason.cap)
+
+                    AutoServantLevel.ExitReason.LevelUnreadable ->
+                        context.getString(R.string.servant_enhancement_level_unreadable)
+
                     AutoServantLevel.ExitReason.NoEmbersOrQPLeft ->
                         context.getString(R.string.servant_enhancement_no_embers_or_qp_left)
 
@@ -537,6 +546,9 @@ class ScriptManager @Inject constructor(
         launcherResponseHandler.handle(resp)
         if (resp is ScriptLauncherResponse.Skill) {
             skillUpgradeState.targetLevels = resp.targetLevels
+        }
+        if (resp is ScriptLauncherResponse.ServantEnhancement) {
+            hiltEntryPoint.servantLevelState().targetLevel = resp.targetLevel
         }
 
         if (resp !is ScriptLauncherResponse.Cancel) {

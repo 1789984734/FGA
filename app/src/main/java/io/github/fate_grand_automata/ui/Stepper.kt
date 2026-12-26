@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -82,7 +83,8 @@ private fun DeltaButton(
  * @param onValueChange called once a button is released, not for every step while it is held
  * @param valueRange the value never leaves this range
  * @param enabled false disables both buttons and grays out the value
- * @param delta the amount added or subtracted per step
+ * @param delta the step size, also applied to typed values starting at the lower bound
+ * @param onInputChange reports edits before focus leaves the field, or null for incomplete input
  * @param valueRepresentation the text shown for a value, e.g. with a unit
  */
 @Composable
@@ -92,9 +94,10 @@ fun Stepper(
     valueRange: IntRange,
     enabled: Boolean = true,
     delta: Int = 1,
+    onInputChange: ((Int?) -> Unit)? = null,
     valueRepresentation: (Int) -> String = { it.toString() },
 ) {
-    var currentValue by remember(value) { mutableStateOf(value) }
+    var currentValue by remember(value) { mutableIntStateOf(value) }
     var isEditing by remember { mutableStateOf(false) }
 
     val onCommit = { onValueChange(currentValue.coerceIn(valueRange)) }
@@ -136,12 +139,17 @@ fun Stepper(
                 StepperValueEditor(
                     initial = currentValue,
                     valueRange = valueRange,
+                    delta = delta,
+                    onInputChange = onInputChange,
                     onSubmit = { parsed ->
                         currentValue = parsed
                         onCommit()
                         isEditing = false
                     },
-                    onCancel = { isEditing = false },
+                    onCancel = {
+                        onInputChange?.invoke(currentValue)
+                        isEditing = false
+                    },
                 )
             } else {
                 StatusWrapper(enabled = enabled) {
@@ -172,8 +180,21 @@ fun Stepper(
     }
 }
 
+internal fun parseStepperInput(text: String, valueRange: IntRange, delta: Int): Int? {
+    val value = text.trim().toIntOrNull() ?: return null
+    if (delta == 1) return value.coerceIn(valueRange)
+    return value.takeIf { it in valueRange && (it - valueRange.first) % delta == 0 }
+}
+
 @Composable
-private fun StepperValueEditor(initial: Int, valueRange: IntRange, onSubmit: (Int) -> Unit, onCancel: () -> Unit) {
+private fun StepperValueEditor(
+    initial: Int,
+    valueRange: IntRange,
+    delta: Int,
+    onInputChange: ((Int?) -> Unit)?,
+    onSubmit: (Int) -> Unit,
+    onCancel: () -> Unit,
+) {
     var fieldValue by remember {
         mutableStateOf(
             TextFieldValue(
@@ -186,9 +207,9 @@ private fun StepperValueEditor(initial: Int, valueRange: IntRange, onSubmit: (In
     var hadFocus by remember { mutableStateOf(false) }
 
     fun submit() {
-        val parsed = fieldValue.text.trim().toIntOrNull()
+        val parsed = parseStepperInput(fieldValue.text, valueRange, delta)
         if (parsed != null) {
-            onSubmit(parsed.coerceIn(valueRange))
+            onSubmit(parsed)
         } else {
             onCancel()
         }
@@ -199,6 +220,7 @@ private fun StepperValueEditor(initial: Int, valueRange: IntRange, onSubmit: (In
         onValueChange = { next ->
             // digits only; keep empty so the user can clear before typing
             val filtered = next.text.filter { it.isDigit() }
+            onInputChange?.invoke(parseStepperInput(filtered, valueRange, delta))
             fieldValue = next.copy(
                 text = filtered,
                 selection = TextRange(

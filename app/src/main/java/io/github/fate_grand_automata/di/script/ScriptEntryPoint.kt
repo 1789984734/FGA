@@ -12,6 +12,7 @@ import io.github.fate_grand_automata.scripts.entrypoints.AutoServantLevel
 import io.github.fate_grand_automata.scripts.entrypoints.AutoSkillUpgrade
 import io.github.fate_grand_automata.scripts.entrypoints.AutoSoundPlayer
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
+import io.github.fate_grand_automata.scripts.models.ServantLevelState
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.lib_automata.OcrService
 import io.github.lib_automata.ScreenshotManager
@@ -31,6 +32,8 @@ interface ScriptEntryPoint {
     fun soundPlayer(): AutoSoundPlayer
 
     fun autoDetect(): AutoDetect
+
+    fun servantLevelState(): ServantLevelState
 
     /** Shared by auto-detection, the skill launcher and [AutoSkillUpgrade] within one run. */
     fun skillUpgradeState(): SkillUpgradeState

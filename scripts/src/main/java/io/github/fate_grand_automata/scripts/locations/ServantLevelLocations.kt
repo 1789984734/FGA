@@ -45,6 +45,9 @@ class ServantLevelLocations @Inject constructor(scriptAreaTransforms: IScriptAre
         false -> Region(613, 1047, 58, 128).xFromCenter()
     }
 
+    // The left-hand current/cap pair, before the EXP bar. The right side previews the result.
+    val servantLevelRegion = Region(-416, if (isWide) 862 else 906, 326, 86).xFromCenter()
+
     fun servantRedirectCheckRegion(server: GameServer) = when (server) {
         is GameServer.En, is GameServer.Jp -> when (isWide) {
             true -> Region(687, 1013, 47, 115).xFromCenter()
