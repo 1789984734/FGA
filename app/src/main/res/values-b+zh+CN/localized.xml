@@ -558,6 +558,13 @@
     <string name="skill_maker_udk_barghest_choice_2">"单体攻击"</string>
     <string name="skill_maker_update_button_labels">"更新按钮标签"</string>
     <string name="skill_maker_van_gogh">"梵高〔矿工〕"</string>
+    <string name="append_skill_upgrade">"追加技能强化"</string>
+    <string name="append_skill_number">"追加技能 %d"</string>
+    <string name="append_skill_locked">"未解放"</string>
+    <string name="append_skill_all_unlocked">"全部已解放技能"</string>
+    <string name="append_skill_done">"追加技能强化完成"</string>
+    <string name="append_skill_unsafe_screen">"无法确认所选追加技能或强化界面，已停止强化。"</string>
+    <string name="append_skill_unverified_level">"未能核实强化后的等级。下方显示上次确认的等级，请回到追加技能列表核对。"</string>
     <string name="skill_upgrade">"技能强化"</string>
     <string name="skill_upgrade_all_skills">"全部技能"</string>
     <string name="skill_upgrade_current_level">"Lv.%d"</string>

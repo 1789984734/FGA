@@ -568,6 +568,13 @@ Please turn on accessibility for this app from System settings. If it is already
     <string name="servant_enhancement_none_selected">No Servant Selected. Please select a Servant before proceeding.</string>
     <string name="servant_enhancement_aborted">Enhancement was aborted</string>
     <string name="note">"Note:"</string>
+    <string name="append_skill_upgrade">Append Skill Enhancement</string>
+    <string name="append_skill_number">Append Skill %d</string>
+    <string name="append_skill_locked">Locked</string>
+    <string name="append_skill_all_unlocked">All unlocked skills</string>
+    <string name="append_skill_done">Append skill enhancement complete</string>
+    <string name="append_skill_unsafe_screen">Stopped because FGA could not verify the selected append skill or the enhancement screen.</string>
+    <string name="append_skill_unverified_level">FGA could not verify the new level. The last confirmed levels are shown below. Check the Append Skill menu for the current levels.</string>
     <string name="skill_upgrade_skill_number">"Skill %d"</string>
     <string name="skill_upgrade_current_level">"Lv. %d"</string>
     <string name="skill_upgrade_all_skills">All skills</string>

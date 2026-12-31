@@ -57,6 +57,9 @@ interface AutomataApi {
      */
     fun Region.detectText(outlinedText: Boolean = false, upscale: Boolean = false): String
 
+    /** Reads the original crop without thresholding or filtering out labels and line breaks. */
+    fun Region.detectRawText(upscale: Boolean = false): String
+
     /** Recognizes only decimal digits in this region, optionally enlarging the image 2x before OCR. */
     fun Region.detectDigits(upscale: Boolean = false): String
 

@@ -20,6 +20,18 @@ class EnhancementScreen @Inject constructor(api: IFgoAutomataApi) : IFgoAutomata
 
     fun isSkillEnhancementMenu() = images[Images.SkillMenuBanner] in locations.enhancementBannerRegion
 
+    fun isAppendSkillPage() = prefs.gameServer == GameServer.Cn &&
+        images[Images.AppendSkillTitle] in locations.skill.append.title
+
+    fun isAppendSkillMenu() = isAppendSkillPage() &&
+        images[Images.AppendSkillMenu] in locations.skill.append.menu &&
+        !isOkButtonIn(locations.skill.append.decide)
+
+    fun isSkillOutOfMaterials() =
+        images[Images.SkillInsufficientMaterials] in locations.skill.insufficientMaterialsRegion
+
+    fun isSkillOutOfQP() = images[Images.SkillInsufficientQP] in locations.skill.insufficientQPRegion
+
     /**
      * Temporary Servants get a warning dialog before the confirmation dialog.
      */

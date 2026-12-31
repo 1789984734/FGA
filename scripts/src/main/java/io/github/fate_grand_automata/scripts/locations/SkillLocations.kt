@@ -10,6 +10,7 @@ import javax.inject.Inject
  */
 class SkillLocations @Inject constructor(scriptAreaTransforms: IScriptAreaTransforms) :
     IScriptAreaTransforms by scriptAreaTransforms {
+    val append = AppendSkillLocations(scriptAreaTransforms)
 
     /**
      * The skill icon to select a skill for enhancement.

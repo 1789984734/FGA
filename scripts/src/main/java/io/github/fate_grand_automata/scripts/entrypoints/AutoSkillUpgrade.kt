@@ -1,7 +1,6 @@
 package io.github.fate_grand_automata.scripts.entrypoints
 
 import io.github.fate_grand_automata.scripts.IFgoAutomataApi
-import io.github.fate_grand_automata.scripts.Images
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.modules.ConnectionRetry
 import io.github.fate_grand_automata.scripts.modules.EnhancementScreen
@@ -30,7 +29,7 @@ private const val READS_TO_TRUST_UNEXPECTED_LEVEL = 5
 private const val MAX_ENHANCEMENT_ATTEMPTS_WITHOUT_CONFIRMATION = 3
 
 /**
- * Enhances the three normal skills of the selected Servant on the Skill Enhancement screen up to
+ * Enhances the normal or Append skills of the selected Servant up to
  * the target levels chosen in the launcher, one skill after another.
  */
 @ScriptScope
@@ -38,6 +37,7 @@ class AutoSkillUpgrade @Inject constructor(
     private val connectionRetry: ConnectionRetry,
     private val enhancementScreen: EnhancementScreen,
     private val skillLevelReader: SkillLevelReader,
+    private val appendSkillUpgrade: AppendSkillUpgrade,
     state: SkillUpgradeState,
     exitManager: ExitManager,
     api: IFgoAutomataApi,
@@ -54,6 +54,7 @@ class AutoSkillUpgrade @Inject constructor(
 
         /** The level of the skill being enhanced stopped going up. */
         data object NoProgress : ExitReason()
+        data object UnsafeScreen : ExitReason()
         data object Abort : ExitReason()
         class Unexpected(cause: Exception) : ExitReason(cause)
     }
@@ -91,12 +92,15 @@ class AutoSkillUpgrade @Inject constructor(
      *
      * @param summaries one per skill, in skill order
      */
-    class ExitException(val reason: ExitReason, val summaries: List<Summary>) : Exception(reason.cause)
+    class ExitException(val reason: ExitReason, val summaries: List<Summary>, val isAppend: Boolean = false) :
+        Exception(reason.cause)
 
     /**
      * Ends the run early from inside [upgradeSkill].
      */
-    private class StopException(val reason: ExitReason) : Exception()
+    internal class StopException(val reason: ExitReason) : Exception()
+
+    private val isAppend = state.isAppend
 
     private val summaries = state.currentLevels.zip(state.targetLevels) { current, target ->
         val startLevel = (current as? SkillLevel.Known)?.level
@@ -120,7 +124,7 @@ class AutoSkillUpgrade @Inject constructor(
             ExitReason.Unexpected(e)
         }
 
-        throw ExitException(reason, summaries)
+        throw ExitException(reason, summaries, isAppend)
     }
 
     /**
@@ -150,11 +154,13 @@ class AutoSkillUpgrade @Inject constructor(
                 continue
             }
 
-            val result = upgradeSkill(
-                skillNumber = index + 1,
-                startLevel = summary.startLevel,
-                targetLevel = summary.targetLevel,
-            )
+            val result = if (isAppend) {
+                appendSkillUpgrade.upgrade(index + 1, summary.startLevel, summary.targetLevel) { level ->
+                    summaries[index] = summaries[index].copy(endLevel = level)
+                }
+            } else {
+                upgradeSkill(index + 1, summary.startLevel, summary.targetLevel)
+            }
             // upgradeSkill() updates endLevel, so this must not copy the Summary read before it
             summaries[index] = summaries[index].copy(result = result)
 
@@ -193,8 +199,8 @@ class AutoSkillUpgrade @Inject constructor(
 
         enhancementScreen.isSkillEnhancementMenu() -> Screen.SkillMenu(
             level = (skillLevelReader.read(skillNumber) as? SkillLevel.Known)?.level,
-            isOutOfMaterials = isOutOfMaterials(),
-            isOutOfQP = isOutOfQP(),
+            isOutOfMaterials = enhancementScreen.isSkillOutOfMaterials(),
+            isOutOfQP = enhancementScreen.isSkillOutOfQP(),
         )
 
         else -> Screen.Other
@@ -334,15 +340,4 @@ class AutoSkillUpgrade @Inject constructor(
      */
     private fun isTemporaryServantWarning() = enhancementScreen.isTemporaryServantWarning() ||
         enhancementScreen.isOkButtonIn(locations.tempServantEnhancementRegion)
-
-    /**
-     * The warning shown above the skills when the selected skill lacks materials.
-     */
-    private fun isOutOfMaterials() =
-        images[Images.SkillInsufficientMaterials] in locations.skill.insufficientMaterialsRegion
-
-    /**
-     * The warning shown above the skills when there isn't enough QP for the selected skill.
-     */
-    private fun isOutOfQP() = images[Images.SkillInsufficientQP] in locations.skill.insufficientQPRegion
 }

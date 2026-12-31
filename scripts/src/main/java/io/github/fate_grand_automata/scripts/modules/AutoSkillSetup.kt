@@ -21,13 +21,36 @@ class AutoSkillSetup @Inject constructor(
     /**
      * Must be called outside of `useSameSnapIn`, so that each retry gets a fresh screenshot.
      */
-    fun readSkillScreen() {
+    fun readSkillScreen(isAppend: Boolean) {
+        state.isAppend = isAppend
         state.isNothingSelected = enhancementScreen.isNothingSelected()
         if (state.isNothingSelected) {
             return
         }
 
-        state.currentLevels = (1..3).map { readWithRetries(it) }
+        state.currentLevels = if (isAppend) readAppendLevels() else (1..3).map { readWithRetries(it) }
+    }
+
+    /** Scan all five slots in one frame. Never infer a lock from an OCR failure. */
+    private fun readAppendLevels(): List<SkillLevel> {
+        val slots = locations.skill.append.slots
+        val unreadable = slots.map { SkillLevel.Unreadable }
+        var previous: List<SkillLevel> = unreadable
+        var confirmed: List<SkillLevel> = unreadable
+        repeat(4) { attempt ->
+            if (attempt > 0) 0.5.seconds.wait()
+            val frame = useSameSnapIn {
+                if (!enhancementScreen.isAppendSkillMenu() || enhancementScreen.isNothingSelected()) {
+                    unreadable
+                } else {
+                    slots.map(skillLevelReader::readAppend)
+                }
+            }
+            confirmed = previous.zip(frame) { old, new -> if (old == new) new else SkillLevel.Unreadable }
+            if (SkillLevel.Unreadable !in confirmed) return confirmed
+            previous = frame
+        }
+        return confirmed
     }
 
     private fun readWithRetries(skillNumber: Int): SkillLevel {

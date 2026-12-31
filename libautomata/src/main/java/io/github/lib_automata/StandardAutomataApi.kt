@@ -43,58 +43,29 @@ class StandardAutomataApi @Inject constructor(
 
     override fun Region.isBlack() = imageMatcher.isBlack(this)
 
-    override fun Region.detectText(outlinedText: Boolean, upscale: Boolean): String {
-        screenshotManager.getScreenshot()
-            .crop(transform.toImage(this))
-            /*
-            Each step produces a new image, so the previous one is no longer needed and can be
-            released
-             */
-            .let {
-                if (upscale) {
-                    it.use { cropped -> cropped.resize(cropped.size * 2.0) }
-                } else {
-                    it
-                }
-            }
-            .use { it.threshold(0.5) }
-            .let {
-                if (outlinedText) {
-                    it.use {
-                        it.fillText()
-                    }
-                } else {
-                    it
-                }
-            }
-            .also { highlight(this, HighlightColor.Info) }
-            .use {
-                return ocrService.detectText(it)
-            }
+    private fun Region.ocrCrop(upscale: Boolean): Pattern {
+        val crop = screenshotManager.getScreenshot().crop(transform.toImage(this))
+        return if (upscale) crop.use { it.resize(it.size * 2.0) } else crop
     }
 
-    override fun Region.detectDigits(upscale: Boolean): String {
-        screenshotManager.getScreenshot()
-            .crop(transform.toImage(this))
-            .let {
-                if (upscale) {
-                    it.use { cropped -> cropped.resize(cropped.size * 2.0) }
-                } else {
-                    it
-                }
-            }
-            .also { highlight(this, HighlightColor.Info) }
-            .use { raw ->
-                // ML Kit reads most grayscale crops well, but low-contrast digits on gradient
-                // backgrounds come back empty; the thresholded copy covers those. Neither image
-                // is reliable alone.
-                ocrService.detectDigits(raw).let { if (it.isNotBlank()) return it }
+    override fun Region.detectText(outlinedText: Boolean, upscale: Boolean) = ocrCrop(upscale)
+        .use { it.threshold(0.5) }
+        .let { binary -> if (outlinedText) binary.use { it.fillText() } else binary }
+        .also { highlight(this, HighlightColor.Info) }
+        .use { ocrService.detectText(it) }
 
-                return raw.copy().use { copied ->
-                    copied.threshold(0.5).use { ocrService.detectDigits(it) }
-                }
+    override fun Region.detectRawText(upscale: Boolean) = ocrCrop(upscale)
+        .also { highlight(this, HighlightColor.Info) }
+        .use { ocrService.detectText(it) }
+
+    override fun Region.detectDigits(upscale: Boolean) = ocrCrop(upscale)
+        .also { highlight(this, HighlightColor.Info) }
+        .use { raw ->
+            // Low-contrast digits sometimes require the thresholded copy.
+            ocrService.detectDigits(raw).ifBlank {
+                raw.copy().use { copied -> copied.threshold(0.5).use { ocrService.detectDigits(it) } }
             }
-    }
+        }
 
     override fun Region.findNumberInText(replacements: Map<Char, Char>, outlinedText: Boolean) =
         findLongInText(replacements, outlinedText)?.toIntExactOrNull()

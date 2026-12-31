@@ -15,10 +15,12 @@ class AutoDetect @Inject constructor(
     private val enhancementScreen: EnhancementScreen,
 ) : IFgoAutomataApi by api {
     fun get(): ScriptModeEnum {
-        val mode = useSameSnapIn { detectMode() }
+        val (mode, isAppend) = useSameSnapIn {
+            if (enhancementScreen.isAppendSkillPage()) ScriptModeEnum.Skill to true else detectMode() to false
+        }
 
         if (mode == ScriptModeEnum.Skill) {
-            autoSkillSetup.readSkillScreen()
+            autoSkillSetup.readSkillScreen(isAppend)
         }
 
         return mode
